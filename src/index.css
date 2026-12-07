@@ -36,6 +36,9 @@
   --type-row: clamp(2.5rem, 8vw, 8rem);
   --gutter: clamp(1rem, 4vw, 4rem);
   --section-space: 12vh;
+  /* Static film grain. Not a colour: it is a texture strength. */
+  --grain-opacity: 0.06;
+  --grain-size: 160px;
 }
 
 @media (prefers-color-scheme: light) {
@@ -86,7 +89,11 @@ a:hover, button:hover { color: var(--fg); }
 .hero-role { margin-bottom: 2rem; }
 .hero-title { font-size: var(--type-hero); line-height: 0.82; }
 .word-mask { display: inline-block; overflow: hidden; vertical-align: top; padding-block: 0.08em; margin-block: -0.08em; }
-.hero-title > .word-mask { display: block; }
+/* The hero mask clips the entrance reveal, but it must never clip the ±12%
+   scroll drift or the cursor lean. The padding buys that room; the matching
+   negative margin cancels it, so the content box — and therefore the layout —
+   is byte-identical while the clip edge moves out of the way. */
+.hero-title > .word-mask { display: block; padding-inline: 12%; margin-inline: -12%; }
 .hero-line, .hero-reveal, .statement-word { display: inline-block; }
 .hero-title > .word-mask { text-align: left; }
 .hero-line { white-space: nowrap; }
