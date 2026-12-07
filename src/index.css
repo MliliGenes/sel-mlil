@@ -19,6 +19,9 @@
   --type-row: clamp(2.5rem, 8vw, 8rem);
   --gutter: clamp(1rem, 4vw, 4rem);
   --section-space: 12vh;
+  /* Static film grain. Not a colour: it is a texture strength. */
+  --grain-opacity: 0.06;
+  --grain-size: 160px;
 }
 
 @media (prefers-color-scheme: light) {
@@ -69,7 +72,11 @@ a:hover, button:hover { color: var(--fg); }
 .hero-role { margin-bottom: 2rem; }
 .hero-title { font-size: var(--type-hero); line-height: 0.82; }
 .word-mask { display: inline-block; overflow: hidden; vertical-align: top; padding-block: 0.08em; margin-block: -0.08em; }
-.hero-title > .word-mask { display: block; }
+/* The hero mask clips the entrance reveal, but it must never clip the ±12%
+   scroll drift or the cursor lean. The padding buys that room; the matching
+   negative margin cancels it, so the content box — and therefore the layout —
+   is byte-identical while the clip edge moves out of the way. */
+.hero-title > .word-mask { display: block; padding-inline: 12%; margin-inline: -12%; }
 .hero-line, .hero-reveal, .statement-word { display: inline-block; }
 .hero-title > .word-mask:last-child { text-align: right; }
 .hero-bottom { display: flex; justify-content: space-between; align-items: end; gap: 2rem; }
@@ -115,6 +122,32 @@ a:hover, button:hover { color: var(--fg); }
 .credits { color: var(--mu); font-size: 0.875rem; max-width: 65ch; }
 .credits a { text-decoration: underline; text-underline-offset: 0.2em; }
 .progress-bar { position: fixed; inset: 0 0 auto; height: 2px; background: var(--fg); transform: scaleX(0); transform-origin: left; z-index: 50; pointer-events: none; }
+/* ── Grain ──────────────────────────────────────────────────────────────────
+   One static noise layer over the whole page. Texture, not motion: nothing
+   animates, so it does not touch principle 2. Sits above content but below the
+   progress bar (50), cursor (90) and skip link (100). aria-hidden, click-
+   through, and hidden entirely under forced-colors.
+
+   The SVG is forced to sRGB (SVG filters default to linearRGB, which would
+   centre the noise at 186 instead of 128) and made opaque and monochrome, so
+   it is a clean grey speckle with no accent colour.
+
+   Blend mode is theme-aware on purpose: on near-black, soft-light/overlay are
+   proportional to the backdrop and flatten to ~0 — measured as invisible. Only
+   lighten-on-dark / darken-on-light put real grain in both themes. */
+.grain {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  opacity: var(--grain-opacity);
+  mix-blend-mode: lighten;
+  background-repeat: repeat;
+  background-size: var(--grain-size);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0.2126 0.7152 0.0722 0 0 0.2126 0.7152 0.0722 0 0 0.2126 0.7152 0.0722 0 0 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+@media (prefers-color-scheme: light) { .grain { mix-blend-mode: darken; } }
+@media (forced-colors: active) { .grain { display: none; } }
 .cursor { pointer-events: none; }
 .cursor-dot, .cursor-ring { position: fixed; top: 0; left: 0; z-index: 90; pointer-events: none; mix-blend-mode: difference; visibility: hidden; }
 .cursor-dot { width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: var(--inverse); }

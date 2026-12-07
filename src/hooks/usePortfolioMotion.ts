@@ -33,6 +33,34 @@ export function usePortfolioMotion(root: RefObject<HTMLDivElement | null>) {
         });
         return () => cleanups.forEach(cleanup => cleanup());
       });
+      // The hero name leans toward the pointer. x and y are separate GSAP
+      // channels from the drift's xPercent, so the scroll scrub and this lean
+      // compose instead of fighting. Fine pointers only; touch never gets it,
+      // and the name is fully readable without it.
+      media.add('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)', () => {
+        const hero = element.querySelector<HTMLElement>('.hero');
+        const lines = gsap.utils.toArray<HTMLElement>('.hero-line', element);
+        if (!hero || lines.length === 0) return;
+        const leanX = lines.map(line => gsap.quickTo(line, 'x', { duration: motion.hoverDuration, ease: motion.revealEase }));
+        const leanY = lines.map(line => gsap.quickTo(line, 'y', { duration: motion.hoverDuration, ease: motion.revealEase }));
+        const rest = () => { leanX.forEach(set => set(0)); leanY.forEach(set => set(0)); };
+        const move = (event: PointerEvent) => {
+          if (event.pointerType !== 'mouse') { rest(); return; }
+          const rect = hero.getBoundingClientRect();
+          const nx = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
+          const ny = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
+          lines.forEach((_, index) => { leanX[index](nx * 24); leanY[index](ny * 12); });
+        };
+        hero.addEventListener('pointermove', move);
+        hero.addEventListener('pointerleave', rest);
+        return () => {
+          hero.removeEventListener('pointermove', move);
+          hero.removeEventListener('pointerleave', rest);
+          leanX.forEach(set => set.tween.kill());
+          leanY.forEach(set => set.tween.kill());
+          gsap.set(lines, { x: 0, y: 0 });
+        };
+      });
     }, element);
     void document.fonts.ready.then(() => { if (active) ScrollTrigger.refresh(); });
     return () => { active = false; context.revert(); };

@@ -53,7 +53,7 @@ Rules:
 - `prefers-reduced-motion`: skip all animations and show final state. The fine-pointer cursor follows instantly with no lag or scaling; its fill state changes immediately. Touch and forced-colors modes retain the native cursor. The progress bar updates directly without a tween.
 
 ## Scroll patterns (ScrollTrigger)
-1. **Hero drift:** each hero line moves in opposite horizontal directions as you scroll out (scrub).
+1. **Hero drift:** each hero line moves in opposite horizontal directions as you scroll out (scrub). The mask buys horizontal room with `padding-inline: 12%` plus a matching negative margin, so layout is unchanged but the clip edge never meets the drift (or the cursor lean).
 2. **Word-by-word statement:** words go from 15% to 100% opacity as the statement crosses the viewport (scrub).
 3. **Velocity marquee:** outlined, oversized keyword strip that speeds up with scroll velocity and decays back to idle.
 4. **Row reveals:** list rows rise 60px and fade in once, when they hit 88% of the viewport.
@@ -67,6 +67,25 @@ Marquee implementation values: 36px/s idle, capped at 360px/s; add `abs(scroll v
 - Both `mix-blend-mode: difference`, white, `pointer-events: none`.
 - States: default; **link/row hover** = ring fills and scales to ~2.2x, inverting whatever text is beneath.
 - Never block text selection or focus outlines; keep keyboard focus visible.
+
+## Grain
+A single static noise layer over every page. It is texture, not motion, so it does not conflict with principle 2 — nothing about it animates.
+
+- `position: fixed`, full viewport, `z-index: 40`: above content, below the progress bar (50), cursor (90) and skip link (100).
+- `pointer-events: none`, `aria-hidden`. Nothing is ever behind it for input purposes.
+- Strength is the token `--grain-opacity: 0.06`; tile `--grain-size: 160px`.
+- Source is an SVG data-URI: `feTurbulence` (fractalNoise, `baseFrequency 0.85`, 3 octaves, `stitchTiles`) run through a `feColorMatrix` that takes luminance and forces alpha to 1. Two traps, both measured: SVG filters default to `color-interpolation-filters: linearRGB`, which centres the noise at 186 rather than 128, and a noisy alpha channel makes the grain patchy. The filter therefore sets `color-interpolation-filters="sRGB"` and outputs opaque mid-grey. Still monochrome, still no accent colour.
+- **Blend mode is theme-aware**: `lighten` on dark, `darken` on light. This is not a style preference — it was measured. On `#0a0a0a`, `soft-light` and `overlay` are proportional to the backdrop and collapse to a max delta of 1/255 even at 40% opacity, i.e. genuinely invisible; `multiply` and `screen` only register in one theme each. `lighten`/`darken` give a symmetric ~11/255 peak and ~1.35 rms in both themes at 0.06.
+- Known cost, accepted deliberately: the blend lifts the dark page background by roughly 7/255 (`#0a0a0a` renders nearer `#111`). That haze is inherent to getting grain onto near-black — a zero-haze blend cannot produce variation there. Contrast stays far above AA in both themes; measured text contrast remains >13:1.
+- No dependency and no canvas: this deliberately does not spend the single WebGL budget, which stays reserved for the deferred shader.
+- Hidden entirely under `forced-colors`, where blending and backgrounds are overridden by the OS palette anyway.
+
+## Hero cursor lean
+Fine pointers only (`pointer: fine` + `hover: hover`), inside the no-preference branch. Each name line eases toward the pointer — ±24px on x, ±12px on y, `power3.out` over `0.35s` — and returns to rest on `pointerleave`.
+
+- Implemented with `gsap.quickTo` on `x`/`y`. GSAP keeps these channels separate from the drift's `xPercent`, so the scroll scrub and the lean compose rather than overwrite each other.
+- Pointer events are filtered to `pointerType === 'mouse'`, so a touch that lands on the hero never triggers it.
+- Touch devices and reduced motion get no lean at all. The name is fully readable without it — this is pure enhancement, never hover-only content.
 
 ## Components
 - **Hero:** two-line name, mono role line, scroll hint.

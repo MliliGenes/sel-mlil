@@ -16,6 +16,7 @@ export default function App() {
     <div ref={root}>
       <a className="skip-link label" href="#main">Skip to content</a>
       <ProgressBar />
+      <div className="grain" aria-hidden="true" />
       <Hero />
       <main id="main" tabIndex={-1}>
         <Statement />
