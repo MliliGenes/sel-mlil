@@ -13,7 +13,7 @@ export interface Checkpoint {
 export const checkpoints: Checkpoint[] = [
     {
         id: 1,
-        dateRange: "2021 – 2021",
+        dateRange: "2021",
         title: "University Studies",
         organization: "University",
         type: "Education",

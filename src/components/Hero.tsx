@@ -1,46 +1,22 @@
-import Nav from "./Nav";
-import TypeBadge from "./TypeBadge";
-import Links from "./Linkes";
+import { profile } from '../data/profile';
 
-type Section = { id: number; label: string };
-
-type HeroProps = {
-  className?: string;
-  activeIndex: number;
-  sections: Section[];
-  onNavClick: (index: number) => void;
-};
-
-const Hero = ({ className, activeIndex, sections, onNavClick }: HeroProps) => {
+export default function Hero() {
   return (
-    <header className={`${className} w-full`}>
-
-      <div className="max-w-xl lg:max-w-none">
-        <TypeBadge />
-        <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold mb-2 leading-none">
-          Saad El Mlili
+    <header className="hero section-pad" id="top">
+      <nav className="hero-nav label" aria-label="Main navigation">
+        <a href="#about">About</a><a href="#projects">Projects</a><a href="#checkpoints">Checkpoints</a>
+      </nav>
+      <div className="hero-heading">
+        <p className="label hero-role">{profile.roles.join(' / ')}</p>
+        <h1 className="display hero-title" aria-label={profile.name}>
+          <span className="word-mask" aria-hidden="true"><span className="hero-line"><span className="hero-reveal">Saad</span></span></span>
+          <span className="word-mask" aria-hidden="true"><span className="hero-line"><span className="hero-reveal">El Mlili</span></span></span>
         </h1>
-        <div className="mb-4 text-base sm:text-lg lg:text-xl font-medium flex flex-wrap gap-x-2 gap-y-1">
-          <h2>Full Stack Engineer</h2>
-          <span className="mx-2 text-white/30">/</span>
-          <h2>UX/UI Designer</h2>
-        </div>
-        <p className="text-sm sm:text-base lg:text-md font-light text-white/60 max-w-sm sm:max-w-md mb-10 lg:mb-16 leading-relaxed">
-          I build things that work exactly as described. Nothing less, nothing more.
-        </p>
-        <Nav
-          activeIndex={activeIndex}
-          sections={sections}
-          onNavClick={onNavClick}
-        />
       </div>
-
-      <div className="mt-10 lg:mt-0">
-        <Links />
+      <div className="hero-bottom">
+        <p className="hero-intro">{profile.statement}</p>
+        <a href="#about" className="label scroll-hint">About <span aria-hidden="true">↓</span></a>
       </div>
-
     </header>
   );
-};
-
-export default Hero;
+}

@@ -4,8 +4,6 @@
   "description": "Full stack engineer and UX/UI designer who builds systems that work exactly as described.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#1a1a1a",
-  "theme_color": "#1a1a1a",
   "scope": "/",
   "icons": [
     {
