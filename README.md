@@ -1,73 +1,54 @@
-# React + TypeScript + Vite
+# Saad El Mlili — portfolio
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Personal portfolio: type-led, scroll-driven, monochrome. Big display type, GSAP scroll
+animation, a custom cursor. One idea per viewport, no accent color.
 
-Currently, two official plugins are available:
+> "I build things that work exactly as described. Nothing less, nothing more."
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Live at [sel-mlil.vercel.app](https://sel-mlil.vercel.app).
 
-## React Compiler
+## Stack
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **React 19 + Vite + TypeScript**
+- **Tailwind CSS v4** — colors and type map from CSS variables via `@theme inline` in `src/index.css`
+- **GSAP + ScrollTrigger** — the only animation dependency, pinned exact
+- **Fonts** self-hosted variable TTFs in `public/fonts`, with their OFL licenses
+  (Archivo for display, Inter for body, JetBrains Mono for labels)
 
-## Expanding the ESLint configuration
+No other runtime dependencies. There is no WebGL canvas in v2.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Scripts
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm run dev        # start the dev server
+npm run build      # typecheck + production build
+npm run lint       # eslint
+npm run typecheck  # tsc, no emit
+npm run preview    # serve the production build
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## Where things live
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+| Path | What it is |
+|---|---|
+| `DESIGN.md` | **Source of truth** — tokens, type, motion, scroll patterns, cursor |
+| `tickets.md` | Backlog, in execution order |
+| `AGENTS.md` | Working agreement |
+| `.agents/skills/` | `design-system` and `gsap-motion` skills |
+| `src/data/` | Typed content: `profile`, `projects`, `checkpoints` — copy lives here |
+| `src/components/` | Hero, Statement, Marquee, Projects, Experience, Footer, Cursor, ProgressBar |
+| `src/hooks/usePortfolioMotion.ts` | All scroll animations, scoped and reverted on unmount |
+| `src/index.css` | Tokens, `@font-face`, component CSS |
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+Content is data, not markup: edit copy in `src/data/`, not in components.
+
+## Rules that keep it honest
+
+- Colors come from `--bg`, `--fg`, `--mu`, `--ln`, `--inverse`. No hardcoded hex in components.
+- Display type is Archivo, uppercase, tight. Body is Inter 300. Mono is metadata only.
+- Animate `transform` and `opacity` only; respect `prefers-reduced-motion`.
+- The custom cursor runs on fine pointers only; touch keeps the native cursor.
+- Nothing is hover-only — every row is readable without hovering.
+
+Deferred: the digital art strip, the command palette, and the shader background.
+They plug into the same tokens when explicitly ticketed.

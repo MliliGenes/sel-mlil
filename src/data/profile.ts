@@ -17,6 +17,13 @@ export const profile = {
     { label: 'CodePen', url: 'https://codepen.io/sel-mlil' },
     { label: 'Instagram', url: 'https://instagram.com/elmlili_saad' },
   ],
+  /**
+   * Anchors overlaid on a bio paragraph. `paragraph` is the index into `bio`.
+   * The paragraph copy itself is never rewritten — only a span of it becomes a link.
+   */
+  bioLinks: [
+    { paragraph: 3, label: 'Leet Solutions', url: 'https://www.leetsolutions.ma' },
+  ],
 } satisfies {
   name: string;
   roles: string[];
@@ -24,4 +31,5 @@ export const profile = {
   keywords: string[];
   bio: string[];
   links: { label: string; url: string }[];
+  bioLinks: { paragraph: number; label: string; url: string }[];
 };
