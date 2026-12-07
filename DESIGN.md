@@ -4,10 +4,11 @@ Type-led, scroll-driven, monochrome. Keep the v1 voice ("works exactly as descri
 
 ## Principles
 1. **Type is the visual.** No images required; giant type does the work.
-2. **Scroll is the interaction.** Motion is tied to scroll position or a direct user action, never decorative loops (the marquee is the one exception).
+2. **Scroll is the interaction.** Motion is tied to scroll position or a direct user action. The marquee and the two ambient layers specified in `ANIMATION.md` are the only continuous exceptions.
 3. **One idea per viewport.** Sections are full-bleed and breathe.
 4. **Monochrome.** Black, off-white, grays. State is shown by inversion, not color.
-5. **Simple to build.** GSAP + ScrollTrigger, CSS variables, no other animation libs.
+5. **Simple to build.** GSAP + ScrollTrigger, CSS variables. The one exception is the React Bits Dither background (see `ANIMATION.md`).
+6. **Texture over decoration.** A dithered background and a film-grain overlay add depth; both stay grayscale and never compete with the type.
 
 ## Color tokens
 | Token | Dark (default) | Light (system pref) | Use |
@@ -19,7 +20,7 @@ Type-led, scroll-driven, monochrome. Keep the v1 voice ("works exactly as descri
 
 No accent color. Hover and cursor states use `mix-blend-mode: difference` with white.
 
-The invariant white for cursor inversion is `--inverse: #ffffff` in both themes. Do not use `--fg` for difference blending: it becomes black in light mode. CSS owns the palette; Tailwind v4 maps the variables through `@theme inline` in `src/index.css` (no separate legacy config). Browser chrome and the web manifest do not maintain a second hardcoded palette.
+The inversion white is the invariant `--inverse` token. With atmosphere enabled, secondary text uses `--atmosphere-mu`, a 50% sRGB mix of `--mu` toward `--fg`, so the original palette remains intact while labels and credits retain AA contrast over both layers. CSS variables are mapped into Tailwind v4's `@theme inline` in `src/index.css`.
 
 ## Typography
 | Role | Font | Spec |
@@ -30,8 +31,6 @@ The invariant white for cursor inversion is `--inverse: #ffffff` in both themes.
 
 Display sizes (fluid): hero `clamp(4.5rem, 17vw, 17rem)`, section statement `clamp(2rem, 6vw, 6rem)`, row title `clamp(2.5rem, 8vw, 8rem)`.
 Rules: display is always uppercase and always tight; never set body copy in Archivo; mono is metadata only.
-
-Fonts are self-hosted variable files in `public/fonts`, with their OFL licenses. Archivo retains its width axis; a condensed fallback alone does not implement `wdth: 70`. Preload Archivo, use `font-display: swap`, and refresh ScrollTrigger after `document.fonts.ready`.
 
 ## Layout
 - Full-bleed sections, horizontal padding `clamp(1rem, 4vw, 4rem)`.
@@ -47,19 +46,17 @@ Fonts are self-hosted variable files in `public/fonts`, with their OFL licenses.
 | Scrub | `scrub: true` for parallax, `scrub: 0.2` for progress |
 
 Rules:
-- Animate `transform` and `opacity` only.
+- Animate `transform` and `opacity` only for page interactions. `ANIMATION.md` explicitly permits shader time and stepped grain `background-position` for the ambient layers.
 - Max one pinned section; none required in v2.
 - Mask reveals: text is split into words, each inside an `overflow: hidden` wrapper, animated `yPercent: 110 -> 0`.
-- `prefers-reduced-motion`: skip all animations and show final state. The fine-pointer cursor follows instantly with no lag or scaling; its fill state changes immediately. Touch and forced-colors modes retain the native cursor. The progress bar updates directly without a tween.
+- `prefers-reduced-motion`: skip all animations, show final state, keep the static cursor.
 
 ## Scroll patterns (ScrollTrigger)
-1. **Hero drift:** each hero line moves in opposite horizontal directions as you scroll out (scrub).
-2. **Word-by-word statement:** words go from 15% to 100% opacity as the statement crosses the viewport (scrub).
+1. **Hero drift:** both lines are left-aligned to the label gutter and start at zero horizontal offset at scroll 0. No entrance animation hides the name. The lines move in opposite horizontal directions only as you scroll out (scrub).
+2. **Word-by-word statement:** words go from 60% to 100% opacity as the statement crosses the viewport (scrub). The former 15% starting value failed AA; the higher floor keeps large text readable with the ambient layers.
 3. **Velocity marquee:** outlined, oversized keyword strip that speeds up with scroll velocity and decays back to idle.
 4. **Row reveals:** list rows rise 60px and fade in once, when they hit 88% of the viewport.
 5. **Progress bar:** 2px bar at top, scaleX tied to page scroll.
-
-Marquee implementation values: 36px/s idle, capped at 360px/s; add `abs(scroll velocity) × 0.08` to idle speed and decay over 0.35s. Keep a visible pause/resume button, pause work offscreen or in a hidden tab, and render one wrapped static copy for reduced motion. Duplicated moving copies are hidden from assistive technology; the region has the original keywords as its accessible name. Hero drift is ±12% of each line's width. All media-query changes must clean up existing animations and listeners before rebuilding.
 
 ## Custom cursor
 - Fine pointers only (`@media (pointer: fine)`); touch devices keep native behavior. Native cursor hidden only when the custom one is active.
@@ -75,19 +72,18 @@ Marquee implementation values: 36px/s idle, capped at 360px/s; add `abs(scroll v
 - **Project row:** mono index, display title, short description, mono tags. Hover shifts the title right 24px and triggers the cursor state.
 - **Closing:** giant call to action, links in mono.
 
-Foundation content mapping: preserve the original statement, all six bio paragraphs, all seven projects, and all seven checkpoints present in this checkout. The marquee uses the original badge words (build, design, ship, think, feel). The closing reuses “Nothing less. Nothing more.” with the existing social destinations instead of inventing contact copy or an email address. Credits reflect the active stack and fonts.
-
-The bio uses Inter with a two-column desktop layout and one column on narrow screens. Checkpoints use quieter Inter headings (400, `clamp(1.25rem, 2.5vw, 2rem)`), date/type labels, and full summaries/details; project names retain the large display scale. Both are always readable without hover. Visible section headings match the native anchor navigation. Normalize same-year date ranges to one year and label outgoing links with their actual destination.
-
 ## Accessibility and performance
 - Text contrast AA minimum (`--mu` on `--bg` is for secondary text only).
 - Split-text wrappers keep the original text readable to screen readers (`aria-label` on the parent).
 - No layout-affecting animation; no scroll hijacking.
-- Load GSAP and ScrollTrigger only; pin exact versions.
+- Use GSAP and ScrollTrigger for page motion, with an exact GSAP version. The Dither exception is defined in `ANIMATION.md`; its installed native-WebGL2 implementation requires no additional dependency.
 
-The statement's specified 15% initial opacity is a temporary contrast exception, not an AA text color. The same complete sentence is always present at full contrast in the hero, and reduced motion shows every word at full opacity. The scrub reaches full opacity while the statement remains in view. Use full-opacity `--fg` for long-form body text; `--mu` is reserved for secondary text and metadata.
-
-Provide a skip link and visible keyboard outlines. Focusing a link inside an unrevealed row must immediately reveal that row. CSS defaults to visible content; only the no-preference motion branch applies hidden starting states. Revert scoped GSAP contexts, observers, ticker callbacks, and event listeners on unmount and preference changes.
+## Atmosphere
+Ambient layers are specified in `ANIMATION.md`: a fixed Dither background whose opacity is scrubbed per section, and a grain overlay over the whole page. Rules here:
+- Both are grayscale and use no accent color.
+- Only one WebGL canvas on the site.
+- Z-index scale: background 0, content 1, progress bar 50, easter-egg overlay 200, grain 250, cursor 300.
+- Hero must be fully visible at scroll 0 (name not clipped by drift or by the layers).
 
 ## Out of scope for v2 (later)
-Shader grid background, art strip with distortion, command palette. They plug into these tokens without changes.
+Art strip with distortion, command palette. They plug into these tokens without changes.

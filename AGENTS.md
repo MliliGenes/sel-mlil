@@ -4,7 +4,7 @@ Personal portfolio. Type-led, scroll-driven, monochrome, and simple: big display
 
 Stack: React, Vite, TypeScript, Tailwind, GSAP + ScrollTrigger. Three.js only when a ticket calls for it (one canvas max).
 
-`DESIGN.md` is the source of truth for tokens, type, motion and cursor rules. Don't restate it elsewhere; update it when a design decision changes.
+`DESIGN.md` is the source of truth for tokens, type, scroll motion and cursor rules; `ANIMATION.md` is the source of truth for ambient layers and their performance requirements. Don't restate them elsewhere; update the relevant spec when a design decision changes.
 
 ## Skills (`.agents/skills/`)
 - `design-system`: any styling, new component, or token change.

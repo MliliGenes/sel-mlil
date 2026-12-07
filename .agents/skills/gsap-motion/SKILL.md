@@ -1,9 +1,11 @@
 ---
 name: gsap-motion
-description: Use when adding or editing scroll-triggered animation, text reveals, the velocity marquee, row hover motion, the progress bar, or the custom cursor in the portfolio.
+description: Use when adding or editing scroll-triggered animation, text reveals, the velocity marquee, row hover motion, the progress bar, the custom cursor, or ambient layers in the portfolio.
 ---
 
 Patterns and values live in `DESIGN.md` (Motion, Scroll patterns, Custom cursor). Implementation rules:
+
+For Dither, grain, ambient opacity and layer stacking, read `ANIMATION.md` after `DESIGN.md`. It owns the ambient-layer rules, including the explicit grain background-position exception, single-canvas limit, render suspension, reduced motion, and performance acceptance. Preserve its decisions when editing either spec.
 
 **React lifecycle**
 - Register `ScrollTrigger` once. Create animations inside `useGSAP` (or `gsap.context`) scoped to a ref so they revert on unmount.

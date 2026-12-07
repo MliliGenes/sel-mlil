@@ -7,6 +7,8 @@ import Experience from './components/Experience';
 import Footer from './components/Footer';
 import Cursor from './components/Cursor';
 import ProgressBar from './components/ProgressBar';
+import Atmosphere from './components/Atmosphere';
+import Grain from './components/Grain';
 import { usePortfolioMotion } from './hooks/usePortfolioMotion';
 
 export default function App() {
@@ -14,8 +16,10 @@ export default function App() {
   usePortfolioMotion(root);
   return (
     <div ref={root}>
+      <Atmosphere />
       <a className="skip-link label" href="#main">Skip to content</a>
       <ProgressBar />
+      <div className="page-content">
       <Hero />
       <main id="main" tabIndex={-1}>
         <Statement />
@@ -24,6 +28,8 @@ export default function App() {
         <Experience />
       </main>
       <Footer />
+      </div>
+      <Grain />
       <Cursor />
     </div>
   );

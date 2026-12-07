@@ -9,11 +9,12 @@ export function usePortfolioMotion(root: RefObject<HTMLDivElement | null>) {
     const context = gsap.context(() => {
       const media = gsap.matchMedia();
       media.add('(prefers-reduced-motion: no-preference)', () => {
-        gsap.from('.hero-reveal', { yPercent: 110, duration: motion.revealDuration, stagger: motion.stagger, ease: motion.heroEase });
         gsap.utils.toArray<HTMLElement>('.hero-line', element).forEach((line, index) => {
-          gsap.to(line, { xPercent: index === 0 ? -12 : 12, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
+          // Explicit origin survives refresh and restored scroll positions.
+          // The name is visible immediately; only scrolling moves it.
+          gsap.fromTo(line, { xPercent: 0 }, { xPercent: index === 0 ? -12 : 12, ease: 'none', scrollTrigger: { trigger: '.hero', start: 0, end: 'bottom top', scrub: true, invalidateOnRefresh: true } });
         });
-        gsap.fromTo('.statement-word', { opacity: 0.15 }, { opacity: 1, stagger: motion.stagger, ease: 'none', scrollTrigger: { trigger: '.statement', start: 'top 80%', end: 'bottom 55%', scrub: true } });
+        gsap.fromTo('.statement-word', { opacity: 0.6 }, { opacity: 1, stagger: motion.stagger, ease: 'none', scrollTrigger: { trigger: '.statement', start: 'top 80%', end: 'bottom 55%', scrub: true } });
         const cleanups = gsap.utils.toArray<HTMLElement>('[data-reveal]', element).map(row => {
           const reveal = gsap.from(row, { y: 60, opacity: 0, duration: motion.revealDuration, ease: motion.revealEase, scrollTrigger: { trigger: row, start: 'top 88%', once: true } });
           const showOnFocus = () => { reveal.progress(1); };
