@@ -1,0 +1,37 @@
+{
+  "name": "Saad El Mlili - Full Stack Engineer & UX/UI Designer",
+  "short_name": "Saad El Mlili",
+  "description": "Full stack engineer and UX/UI designer who builds systems that work exactly as described.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1a1a1a",
+  "theme_color": "#1a1a1a",
+  "scope": "/",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/favicon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/face.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "form_factor": "wide"
+    }
+  ],
+  "categories": [
+    "business",
+    "technology"
+  ],
+  "orientation": "portrait-primary"
+}
