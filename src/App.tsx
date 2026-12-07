@@ -19,6 +19,7 @@ export default function App() {
       <Atmosphere />
       <a className="skip-link label" href="#main">Skip to content</a>
       <ProgressBar />
+      <div className="page-content">
       <Hero />
       <main id="main" tabIndex={-1}>
         <Statement />
