@@ -97,6 +97,7 @@ export default function Projects() {
       const first = panels[0];
       const cardScale = Number.parseFloat(getComputedStyle(first).getPropertyValue('--card-scale')) || 0.52;
       const cardOpacity = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fx-opacity-card')) || 0.7;
+      const ambient = document.querySelector<HTMLElement>('.ambient-layer');
       const backdrop = first.querySelector<HTMLElement>('.project-card-backdrop');
       const edge = first.querySelector<HTMLElement>('.project-card-edge');
       const firstLinks = first.querySelectorAll<HTMLAnchorElement>('.project-links a, .project-panel-top a');
@@ -148,8 +149,10 @@ export default function Projects() {
       phaseTweens.card.push(timeline.recent() as gsap.core.Tween);
       timeline.fromTo(edge, { opacity: 1 }, { opacity: 0, duration: window.innerHeight, immediateRender: false }, 0);
       phaseTweens.card.push(timeline.recent() as gsap.core.Tween);
-      timeline.fromTo('.ambient-layer', { opacity: cardOpacity }, { opacity: 0.12, duration: window.innerHeight, ease: 'power2.inOut', immediateRender: false }, 0);
-      phaseTweens.card.push(timeline.recent() as gsap.core.Tween);
+      if (ambient) {
+        timeline.fromTo(ambient, { opacity: cardOpacity }, { opacity: 0.12, duration: window.innerHeight, ease: 'power2.inOut', immediateRender: false }, 0);
+        phaseTweens.card.push(timeline.recent() as gsap.core.Tween);
+      }
       timeline.to([progressStrip, skipLink], { opacity: 1, duration: window.innerHeight * 0.1 }, window.innerHeight * 0.9);
       phaseTweens.controls = timeline.recent() as gsap.core.Tween;
       timeline.addLabel('expanded', window.innerHeight);

@@ -315,6 +315,7 @@ export default function CheckpointHall<T extends Checkpoint>({ stageRef, progres
       let themeQuery: MediaQueryList | undefined;
       let updateThemeListener: (() => void) | undefined;
       let cleaned = false;
+      let supportsContextLoss = false;
       const geometries = new Set<THREE.BufferGeometry>();
       const materials = new Set<THREE.Material>();
       const textures = new Set<THREE.Texture>();
@@ -327,6 +328,7 @@ export default function CheckpointHall<T extends Checkpoint>({ stageRef, progres
       }
 
       const webgl = renderer;
+      supportsContextLoss = !!webgl.domElement.getContext('webgl2')?.getExtension('WEBGL_lose_context');
       webgl.outputColorSpace = THREE.SRGBColorSpace;
       webgl.toneMapping = THREE.NoToneMapping;
       webgl.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
@@ -353,7 +355,7 @@ export default function CheckpointHall<T extends Checkpoint>({ stageRef, progres
         textures.forEach(texture => texture.dispose());
         postTarget?.dispose();
         webgl.dispose();
-        webgl.forceContextLoss();
+        if (supportsContextLoss) webgl.forceContextLoss();
         if (webgl.domElement.parentElement === container) container.removeChild(webgl.domElement);
       };
 

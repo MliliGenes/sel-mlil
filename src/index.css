@@ -180,7 +180,7 @@ html.cx .circular-text, html.custom-cursor-active .circular-text { cursor: none 
 .checkpoint-approach .section-label { margin: 0; }
 .checkpoint-stage { --station-scroll: 100vh; --checkpoint-inline: var(--gutter); position: relative; width: 100%; height: 100svh; isolation: isolate; overflow: hidden; background: var(--bg); }
 .checkpoint-departure { height: 75svh; }
-.checkpoint-three-hall { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; }
+.checkpoint-three-hall { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
 .checkpoint-three-canvas { display: block; width: 100%; height: 100%; }
 .checkpoint-vignette { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse 78% 75% at 50% 50%, transparent 0 36%, color-mix(in srgb, var(--bg), transparent 30%) 68%, var(--bg) 100%); }
 .skip-checkpoints { position: absolute; z-index: 4; top: var(--gutter); right: var(--gutter); padding: 0.5rem; background: var(--bg); color: var(--fg); opacity: 0; transform: translateY(-150%); }

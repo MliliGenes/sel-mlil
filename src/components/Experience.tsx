@@ -47,6 +47,7 @@ function CheckpointCard({ station, index, count, nextStation, active }: { statio
 export default function Experience() {
   const root = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
+  const mediaRef = useRef<ReturnType<typeof gsap.matchMedia> | null>(null);
   const fill = useRef<HTMLSpanElement>(null);
   const progress = useRef(0);
   const opacity = useRef(1);
@@ -58,7 +59,13 @@ export default function Experience() {
   const activeRef = useRef(0);
   const orderedStations = stations;
   const usePinned = pinned && !hallFailed;
-  const failHall = useCallback(() => setHallFailed(true), []);
+  const failHall = useCallback(() => {
+    // Unpin before React removes the pinned stage; otherwise its wrapper is not
+    // the DOM parent React expects during the fallback reconciliation.
+    mediaRef.current?.revert();
+    mediaRef.current = null;
+    setHallFailed(true);
+  }, []);
 
   useEffect(() => {
     const query = matchMedia(pinQuery);
@@ -198,6 +205,7 @@ export default function Experience() {
     };
 
     const media = gsap.matchMedia();
+    mediaRef.current = media;
     media.add(pinQuery, () => {
       const timeline = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: {
         trigger: pinStage, start: 'top top', end: () => `+=${pinScrollLength()}`,
@@ -223,7 +231,9 @@ export default function Experience() {
     loadHash();
     void document.fonts.ready.then(() => ScrollTrigger.refresh());
     return () => {
-      media.revert(); section.removeEventListener('click', onClick); section.removeEventListener('focusin', onFocus);
+      media.revert();
+      if (mediaRef.current === media) mediaRef.current = null;
+      section.removeEventListener('click', onClick); section.removeEventListener('focusin', onFocus);
       window.clearTimeout(hashTimer);
     };
   }, [lenis, orderedStations, usePinned]);

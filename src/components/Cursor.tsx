@@ -15,7 +15,8 @@ export default function Cursor() {
         const reduced = conditions.reduced;
         const ringX = reduced ? null : gsap.quickTo(ring, 'x', { duration: motion.cursorLag, ease: motion.revealEase });
         const ringY = reduced ? null : gsap.quickTo(ring, 'y', { duration: motion.cursorLag, ease: motion.revealEase });
-        const scale = reduced ? null : gsap.quickTo(shape, 'scale', { duration: motion.hoverDuration, ease: motion.revealEase });
+        const scaleX = reduced ? null : gsap.quickTo(shape, 'scaleX', { duration: motion.hoverDuration, ease: motion.revealEase });
+        const scaleY = reduced ? null : gsap.quickTo(shape, 'scaleY', { duration: motion.hoverDuration, ease: motion.revealEase });
         let active = false;
         let interactive = false;
         const hide = () => {
@@ -29,7 +30,8 @@ export default function Cursor() {
           if (next === interactive) return;
           interactive = next;
           element.classList.toggle('is-interactive', interactive);
-          scale?.(interactive ? 2.2 : 1);
+          scaleX?.(interactive ? 2.2 : 1);
+          scaleY?.(interactive ? 2.2 : 1);
         };
         const move = (event: PointerEvent) => {
           if (event.pointerType === 'touch') { hide(); return; }
@@ -61,7 +63,7 @@ export default function Cursor() {
           window.removeEventListener('blur', hide);
           window.removeEventListener('keydown', keydown);
           document.removeEventListener('visibilitychange', hide);
-          ringX?.tween.kill(); ringY?.tween.kill(); scale?.tween.kill();
+          ringX?.tween.kill(); ringY?.tween.kill(); scaleX?.tween.kill(); scaleY?.tween.kill();
         };
       });
     }, element);
