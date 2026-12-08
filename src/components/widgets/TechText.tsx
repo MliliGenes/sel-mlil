@@ -1,7 +1,11 @@
 // React Bits TechText, adapted locally for wrapped About paragraphs.
+/* eslint-disable @typescript-eslint/ban-ts-comment */
+// The upstream canvas renderer is JavaScript-first and its dynamic canvas model
+// does not expose useful static types; keep the adaptation isolated here.
 // @ts-nocheck
 
 import { useEffect, useRef } from 'react';
+import { clientToLocalPoint, hitTestTechTextGlyph } from './techTextGeometry';
 
 import './TechText.css';
 
@@ -62,7 +66,7 @@ const TechText = ({
   introDuration = 2,
   guides = false,
   className = '',
-  style
+  style = {}
 }) => {
   const containerRef = useRef(null);
   const canvasRef = useRef(null);
@@ -135,6 +139,7 @@ const TechText = ({
     let keyboardFocused = false;
     let fontsReady = !document.fonts;
     let guideAlpha = 0;
+    let lastClientPointer = null;
     const kicks = [];
     const press = { x: 0, y: 0, time: 0, index: -1 };
     const pointer = { x: 0, y: 0, inside: false };
@@ -147,6 +152,14 @@ const TechText = ({
       wakeRef.current();
     };
 
+    const setPointerFromClient = (clientX, clientY) => {
+      const rect = container.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const local = clientToLocalPoint(clientX, clientY, rect, container.offsetWidth, container.offsetHeight);
+      pointer.x = local.x;
+      pointer.y = local.y;
+    };
+
     const fontsLoaded = () => {
       fontsReady = true;
       invalidateLayout();
@@ -156,7 +169,7 @@ const TechText = ({
     const fontFor = (s, size) => `${s.fontWeight} ${size}px ${family(s)}`;
 
     const palette = s => {
-      const current = getComputedStyle(container).color || '#000000';
+      const current = getComputedStyle(container).color || getComputedStyle(document.documentElement).getPropertyValue('--fg').trim();
       const pick = value => (!value || INHERIT.test(String(value).trim()) ? current : value);
       return { ink: pick(s.color), accent: pick(s.accentColor) };
     };
@@ -188,15 +201,15 @@ const TechText = ({
         c.lineCap = 'butt';
         c.strokeStyle = ink;
         if (s.lineStyle !== 'solid') c.setLineDash([Math.max(1, s.dashLength), Math.max(1, s.dashGap)]);
-        c.strokeText(glyph.char, glyph.x, view.baseline);
+        c.strokeText(glyph.char, glyph.x, glyph.y);
         c.setLineDash([]);
         c.globalCompositeOperation = 'destination-out';
-        c.fillStyle = '#000000';
-        c.fillText(glyph.char, glyph.x, view.baseline);
+        c.fillStyle = ink;
+        c.fillText(glyph.char, glyph.x, glyph.y);
         c.globalCompositeOperation = 'source-over';
       } else {
         c.fillStyle = ink;
-        c.fillText(glyph.char, glyph.x, view.baseline);
+        c.fillText(glyph.char, glyph.x, glyph.y);
       }
       return { image, left, top };
     };
@@ -227,43 +240,51 @@ const TechText = ({
       }
 
       const probe = scratchCtx;
-      const size = s.fontSize;
-      setFont(probe, s, size);
-      const margin = width * 0.025;
-      const maxLineWidth = Math.max(1, width - margin * 2);
-      const lineHeight = size * 1.6;
-      const words = s.text.trim().split(/\s+/);
-      const lines = [];
-      let lineText = '';
-      for (const part of words) {
-        const candidate = lineText ? `${lineText} ${part}` : part;
-        if (lineText && probe.measureText(candidate).width > maxLineWidth) {
-          lines.push(lineText);
-          lineText = part;
-        } else lineText = candidate;
+      const measureElement = container.closest('.bio-copy-tech-art')?.parentElement?.querySelector('.bio-copy-tech-measure');
+      const textNode = measureElement?.firstChild;
+      if (!measureElement || !textNode || textNode.nodeType !== Node.TEXT_NODE) {
+        layoutKey = '';
+        return word;
       }
-      if (lineText) lines.push(lineText);
-      const lineCount = Math.max(1, lines.length);
-      const asc = probe.measureText('Mg').actualBoundingBoxAscent;
-      const desc = probe.measureText('Mg').actualBoundingBoxDescent;
-      const firstBaseline = (height - lineCount * lineHeight) / 2 + (lineHeight - (asc + desc)) / 2 + asc;
-      const firstLineWidth = probe.measureText(lines[0] || '').width;
-      const start = s.align === 'left' ? margin : s.align === 'right' ? width - margin - firstLineWidth : (width - firstLineWidth) / 2;
-      const baseline = firstBaseline;
-      const xHeight = baseline - probe.measureText('x').actualBoundingBoxAscent;
-      const capHeight = baseline - probe.measureText('H').actualBoundingBoxAscent;
-      const ascender = baseline - probe.measureText('d').actualBoundingBoxAscent;
-      const descender = baseline + probe.measureText('p').actualBoundingBoxDescent;
-      const top = firstBaseline - asc;
-      const bottom = firstBaseline + (lineCount - 1) * lineHeight + desc;
-      const right = Math.max(...lines.map(value => probe.measureText(value).width));
-      const inkTop = Math.min(top, capHeight) - 2;
-      const inkBottom = Math.max(bottom, baseline) + 2;
+      setFont(probe, s, s.fontSize);
+      const css = getComputedStyle(measureElement);
+      const size = Number.parseFloat(css.fontSize) || s.fontSize;
+      setFont(probe, s, size);
+      const metrics = probe.measureText('Mg');
+      const ascent = metrics.actualBoundingBoxAscent;
+      const descent = metrics.actualBoundingBoxDescent;
+      const localPoint = (clientX, clientY) => {
+        const rect = container.getBoundingClientRect();
+        return clientToLocalPoint(clientX, clientY, rect, container.offsetWidth, container.offsetHeight);
+      };
+      const lineRange = document.createRange();
+      lineRange.selectNodeContents(measureElement);
+      const lineRects = Array.from(lineRange.getClientRects()).map(rect => {
+        const point = localPoint(rect.left, rect.top);
+        const height = rect.height * (container.offsetHeight / Math.max(container.getBoundingClientRect().height, 1));
+        return { top: point.y, bottom: point.y + height, height };
+      });
+      if (lineRects.length === 0) {
+        layoutKey = '';
+        return word;
+      }
+      const baselines = lineRects.map(line => line.top + Math.max(0, (line.height - size) / 2) + ascent);
+      const firstBaseline = baselines[0];
+      const lastBaseline = baselines[baselines.length - 1];
+      const xHeight = firstBaseline - probe.measureText('x').actualBoundingBoxAscent;
+      const capHeight = firstBaseline - probe.measureText('H').actualBoundingBoxAscent;
+      const ascender = firstBaseline - probe.measureText('d').actualBoundingBoxAscent;
+      const descender = firstBaseline + probe.measureText('p').actualBoundingBoxDescent;
+      const top = lineRects[0].top;
+      const bottom = lineRects[lineRects.length - 1].bottom;
+      const right = measureElement.clientWidth;
+      const inkTop = Math.min(firstBaseline - ascent, capHeight) - 2;
+      const inkBottom = Math.max(lastBaseline + descent, lastBaseline) + 2;
       const next = {
         size,
-        baseline,
-        left: margin,
-        right: margin + right,
+        baseline: firstBaseline,
+        left: 0,
+        right,
         top,
         bottom,
         lines: [
@@ -282,28 +303,28 @@ const TechText = ({
       };
       word = next;
 
-      const chars = Array.from(s.text);
       const previous = glyphs;
       glyphs = [];
+      const range = document.createRange();
       let sourceIndex = 0;
-      let y = firstBaseline;
-      for (const line of lines) {
-        const lineStart = s.align === 'left' ? margin : s.align === 'right' ? width - margin - probe.measureText(line).width : (width - probe.measureText(line).width) / 2;
-        let prefix = '';
-        for (const char of Array.from(line)) {
-          const i = sourceIndex++;
-          prefix += char;
-          const own = probe.measureText(char);
-          const gx = lineStart + probe.measureText(prefix).width - own.width;
-          if (char.trim()) {
-            const base = { char, x: gx, box: { x1: gx - own.actualBoundingBoxLeft, y1: y - own.actualBoundingBoxAscent, x2: gx + own.actualBoundingBoxRight, y2: y + own.actualBoundingBoxDescent } };
-            const kept = previous[glyphs.length];
-            const sameGlyph = kept?.char === char && kept.index === i;
-            glyphs.push({ ...base, offset: sameGlyph ? kept.offset : { x: 0, y: 0 }, velocity: sameGlyph ? kept.velocity : { x: 0, y: 0 }, outline: sameGlyph ? kept.outline : 0, shown: sameGlyph ? kept.shown : 1, cells: null, assembled: 0, index: i, fill: sprite(s, next, base, false, ink), dashes: sprite(s, next, base, true, ink) });
-          }
-        }
-        sourceIndex += 1;
-        y += lineHeight;
+      for (const char of Array.from(s.text)) {
+        const start = sourceIndex;
+        sourceIndex += char.length;
+        if (!char.trim()) continue;
+        range.setStart(textNode, start);
+        range.setEnd(textNode, sourceIndex);
+        const rect = range.getBoundingClientRect();
+        if (!rect.width && !rect.height) continue;
+        const point = localPoint(rect.left, rect.top);
+        const own = probe.measureText(char);
+        const baselineIndex = lineRects.reduce((closest, line, i) =>
+          Math.abs(line.top - point.y) < Math.abs(lineRects[closest].top - point.y) ? i : closest, 0);
+        const y = baselines[baselineIndex];
+        const gx = point.x;
+        const base = { char, x: gx, y, box: { x1: gx - own.actualBoundingBoxLeft, y1: y - own.actualBoundingBoxAscent, x2: gx + own.actualBoundingBoxRight, y2: y + own.actualBoundingBoxDescent } };
+        const kept = previous[glyphs.length];
+        const sameGlyph = kept?.char === char && kept.index === start;
+        glyphs.push({ ...base, offset: sameGlyph ? kept.offset : { x: 0, y: 0 }, velocity: sameGlyph ? kept.velocity : { x: 0, y: 0 }, outline: sameGlyph ? kept.outline : 0, shown: sameGlyph ? kept.shown : 1, cells: null, assembled: 0, index: start, lineIndex: baselineIndex, fill: sprite(s, next, base, false, ink), dashes: sprite(s, next, base, true, ink) });
       }
       if (dragging >= 0 && glyphs[dragging]?.index !== previous[dragging]?.index) dragging = -1;
       if (frame.index >= 0 && glyphs[frame.index]?.char !== previous[frame.index]?.char) frame.index = -1;
@@ -312,18 +333,7 @@ const TechText = ({
 
     const glyphAt = (x, y) => {
       if (!word || y < word.top - 24 || y > word.bottom + 24) return -1;
-      let best = -1;
-      let bestDistance = Infinity;
-      glyphs.forEach((glyph, i) => {
-        const x1 = glyph.box.x1 + glyph.offset.x;
-        const x2 = glyph.box.x2 + glyph.offset.x;
-        const d = x < x1 ? x1 - x : x > x2 ? x - x2 : 0;
-        if (d < bestDistance) {
-          bestDistance = d;
-          best = i;
-        }
-      });
-      return bestDistance < 28 ? best : -1;
+      return hitTestTechTextGlyph(glyphs, x, y);
     };
 
     const falloff = (target, cx, cy, radius, strength, softness) => {
@@ -718,7 +728,7 @@ const TechText = ({
         targetX = view.left + (view.right - view.left) * (0.5 - 0.5 * Math.cos(clock * 0.45));
         targetY = view.top + (view.bottom - view.top) * (0.45 + 0.1 * Math.sin(clock * 0.8));
       }
-      const active = !introducing && (pointer.inside || sweeping || dragging >= 0);
+      const active = !introducing && (pointer.inside || keyboardFocused || sweeping || dragging >= 0);
       if (active && !placed) {
         lens.x = targetX;
         lens.y = targetY;
@@ -777,7 +787,7 @@ const TechText = ({
         });
       }
 
-      const focus = introducing ? typing : dragging >= 0 ? dragging : active ? glyphAt(lens.x, lens.y) : -1;
+      const focus = introducing ? typing : dragging >= 0 ? dragging : pointer.inside || sweeping ? glyphAt(lens.x, lens.y) : keyboardFocused ? Math.floor(glyphs.length / 2) : -1;
       if (focus >= 0 && s.selection) {
         const glyph = glyphs[focus];
         const bx1 = glyph.box.x1 + glyph.offset.x - 6;
@@ -890,15 +900,16 @@ const TechText = ({
 
     const resize = () => {
       sizeDirty = true;
+      if (lastClientPointer) setPointerFromClient(lastClientPointer.x, lastClientPointer.y);
       wake();
     };
 
     const locate = e => {
-      const rect = container.getBoundingClientRect();
-      pointer.x = e.clientX - rect.left;
-      pointer.y = e.clientY - rect.top;
+      lastClientPointer = { x: e.clientX, y: e.clientY };
+      setPointerFromClient(e.clientX, e.clientY);
     };
     const onMove = e => {
+      keyboardFocused = false;
       locate(e);
       pointer.inside = true;
       wake();
@@ -906,19 +917,29 @@ const TechText = ({
     const onLeave = () => {
       if (dragging >= 0 || keyboardFocused) return;
       pointer.inside = false;
+      lastClientPointer = null;
       wake();
     };
     const onFocus = () => {
       keyboardFocused = true;
-      pointer.x = width / 2;
-      pointer.y = height / 2;
-      pointer.inside = true;
       wake();
     };
     const onBlur = () => {
       keyboardFocused = false;
-      pointer.inside = false;
+      if (!pointer.inside) lastClientPointer = null;
       wake();
+    };
+    const onWindowBlur = () => {
+      pointer.inside = false;
+      keyboardFocused = false;
+      lastClientPointer = null;
+      wake();
+    };
+    const onScroll = () => {
+      if (pointer.inside && lastClientPointer) {
+        setPointerFromClient(lastClientPointer.x, lastClientPointer.y);
+        wake();
+      }
     };
     const onMotionPreference = event => {
       reducedMotion = event.matches;
@@ -943,6 +964,10 @@ const TechText = ({
       wake();
     };
     const onUp = e => {
+      if (e.type === 'pointercancel') {
+        pointer.inside = false;
+        lastClientPointer = null;
+      }
       if (dragging >= 0) {
         dragging = -1;
         container.releasePointerCapture?.(e.pointerId);
@@ -977,6 +1002,8 @@ const TechText = ({
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(container);
     window.addEventListener('resize', resize, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true, capture: true });
+    window.addEventListener('blur', onWindowBlur);
     const intersectionObserver = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       wake();
@@ -999,6 +1026,8 @@ const TechText = ({
       wakeRef.current = () => {};
       resizeObserver.disconnect();
       window.removeEventListener('resize', resize);
+      window.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('blur', onWindowBlur);
       intersectionObserver.disconnect();
       themeObserver.disconnect();
       schemeQuery?.removeEventListener?.('change', wake);

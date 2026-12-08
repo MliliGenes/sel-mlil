@@ -1,5 +1,4 @@
 import { profile } from '../data/profile';
-import TechText from './widgets/TechText';
 
 type BioLink = (typeof profile.bioLinks)[number];
 
@@ -32,34 +31,6 @@ export default function Statement() {
           <div className="bio-column" key={columnIndex} data-side-reveal={columnIndex === 0 ? 'left' : 'right'} data-side-targets="p" data-side-stagger="0.08">
             {column.map(paragraph => {
               const index = profile.bio.indexOf(paragraph);
-              if (index === 1 || index === 4) {
-                return (
-                  <div className="bio-copy-tech" key={paragraph}>
-                    <p className="bio-copy-tech-measure" aria-hidden="true">{paragraph}</p>
-                    <div className="bio-copy-tech-art">
-                      <TechText
-                        text={paragraph}
-                        fontFamily="Inter, sans-serif"
-                        fontWeight={300}
-                        fontSize={17}
-                        letterSpacing={0}
-                        align="left"
-                        color="currentColor"
-                        accentColor="currentColor"
-                        reveal="letter"
-                        specks={0}
-                        selection={false}
-                        labels={false}
-                        draggable={false}
-                        sweep={false}
-                        clickKick={false}
-                        intro="none"
-                        guides={false}
-                      />
-                    </div>
-                  </div>
-                );
-              }
               return <p className="bio-copy" key={paragraph}>{withLink(paragraph, bioLinks.get(index))}</p>;
             })}
           </div>

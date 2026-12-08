@@ -79,6 +79,7 @@ Rules:
 - The hero uses a 130px circular `SCROLL / ABOUT / ` badge (2 repeats, 11px JetBrains Mono 400, 14s clockwise spin) linking to About; the closing section uses a matching `BACK TO TOP / ` badge spinning counterclockwise and returning to the page top. Each includes a centered arrow, a decorative ring, and a visible keyboard focus outline.
 - Rings and text use `currentColor` from `--mu`, brightening to `--fg` on hover or focus. Neither badge is draggable or tilted. Reduced motion leaves the ring and lettering static; the rotating loop runs only while the badge is in view. Keep both badges out of project panels and let the grain overlay remain above them.
 - `motion` is allowed only for the React Bits CircularText widget; all other site motion remains on GSAP and Lenis.
+- The React Bits TechText treatment appears on About bio paragraphs 2 and 5 only. It wraps to the body-copy column, keeps the exact paragraph as its accessible name, and reveals a letter outline only under pointer hover or keyboard focus. Disable its idle sweep, dragging, click-kick, labels, and specks; colors come from the surrounding text token. Other paragraphs remain ordinary readable text.
 
 ## Accessibility and performance
 - Text contrast AA minimum (`--mu` on `--bg` is for secondary text only).
