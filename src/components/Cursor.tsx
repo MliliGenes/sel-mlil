@@ -22,9 +22,10 @@ export default function Cursor() {
           active = false;
           element.classList.remove('is-active');
           document.documentElement.classList.remove('custom-cursor-active');
+          document.documentElement.classList.remove('cx');
         };
         const hover = (event: PointerEvent) => {
-          const next = event.target instanceof Element && !!event.target.closest('a, button, .project-row');
+          const next = event.target instanceof Element && !!event.target.closest('a, button, .project-panel, .project-thumb');
           if (next === interactive) return;
           interactive = next;
           element.classList.toggle('is-interactive', interactive);
@@ -42,6 +43,7 @@ export default function Cursor() {
           hover(event);
           element.classList.add('is-active');
           document.documentElement.classList.add('custom-cursor-active');
+          document.documentElement.classList.add('cx');
         };
         const leave = (event: PointerEvent) => { if (!event.relatedTarget) hide(); };
         const keydown = (event: KeyboardEvent) => { if (event.key === 'Tab') hide(); };

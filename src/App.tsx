@@ -10,12 +10,15 @@ import ProgressBar from './components/ProgressBar';
 import Atmosphere from './components/Atmosphere';
 import Grain from './components/Grain';
 import { usePortfolioMotion } from './hooks/usePortfolioMotion';
+import { useSideReveal } from './hooks/useSideReveal';
+import SmoothScroll from './components/SmoothScroll';
 
 export default function App() {
   const root = useRef<HTMLDivElement>(null);
   usePortfolioMotion(root);
+  useSideReveal(root);
   return (
-    <div ref={root}>
+    <SmoothScroll><div ref={root}>
       <Atmosphere />
       <a className="skip-link label" href="#main">Skip to content</a>
       <ProgressBar />
@@ -31,6 +34,6 @@ export default function App() {
       </div>
       <Grain />
       <Cursor />
-    </div>
+    </div></SmoothScroll>
   );
 }

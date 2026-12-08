@@ -1,10 +1,11 @@
 import { profile } from '../data/profile';
+import CircularBadge from './widgets/CircularBadge';
 
 export default function Hero() {
   return (
     <header className="hero section-pad" id="top">
       <nav className="hero-nav label" aria-label="Main navigation">
-        <a href="#about">About</a><a href="#projects">Projects</a><a href="#checkpoints">Checkpoints</a>
+        <a href="#about">About</a><a href="#webserv">Projects</a><a href="#checkpoints">Checkpoints</a>
       </nav>
       <div className="hero-heading">
         <p className="label hero-role">{profile.roles.join(' / ')}</p>
@@ -15,7 +16,7 @@ export default function Hero() {
       </div>
       <div className="hero-bottom">
         <p className="hero-intro">{profile.statement}</p>
-        <a href="#about" className="label scroll-hint">About <span aria-hidden="true">↓</span></a>
+        <CircularBadge className="scroll-badge" text="SCROLL / ABOUT / " label="Scroll to about" target="about">↓</CircularBadge>
       </div>
     </header>
   );

@@ -1,4 +1,5 @@
 import { profile } from '../data/profile';
+import TechText from './widgets/TechText';
 
 type BioLink = (typeof profile.bioLinks)[number];
 
@@ -19,18 +20,49 @@ function withLink(text: string, link?: BioLink) {
 export default function Statement() {
   const bioLinks = new Map(profile.bioLinks.map(link => [link.paragraph, link]));
   return (
-    <section className="section-pad section-space" id="about" aria-labelledby="about-heading">
+    <section className="section-pad section-space about-section" id="about" aria-labelledby="about-heading">
       <h2 id="about-heading" className="label section-label">01 / About</h2>
-      <p className="display statement" aria-label={profile.statement}>
+      <p className="display statement" aria-label={profile.statement} data-side-reveal="none" data-side-scale="0.88" data-side-opacity="1">
         {profile.statement.split(' ').map((word, index) => (
           <span className="word-mask" key={`${word}-${index}`} aria-hidden="true"><span className="statement-word">{word}</span>{' '}</span>
         ))}
       </p>
       <div className="bio-grid">
-        {profile.bio.map((paragraph, index) => (
-          <p key={paragraph} data-reveal>
-            {withLink(paragraph, bioLinks.get(index))}
-          </p>
+        {[profile.bio.slice(0, 3), profile.bio.slice(3)].map((column, columnIndex) => (
+          <div className="bio-column" key={columnIndex} data-side-reveal={columnIndex === 0 ? 'left' : 'right'} data-side-targets="p" data-side-stagger="0.08">
+            {column.map(paragraph => {
+              const index = profile.bio.indexOf(paragraph);
+              if (index === 1 || index === 4) {
+                return (
+                  <div className="bio-copy-tech" key={paragraph}>
+                    <p className="bio-copy-tech-measure" aria-hidden="true">{paragraph}</p>
+                    <div className="bio-copy-tech-art">
+                      <TechText
+                        text={paragraph}
+                        fontFamily="Inter, sans-serif"
+                        fontWeight={300}
+                        fontSize={17}
+                        letterSpacing={0}
+                        align="left"
+                        color="currentColor"
+                        accentColor="currentColor"
+                        reveal="letter"
+                        specks={0}
+                        selection={false}
+                        labels={false}
+                        draggable={false}
+                        sweep={false}
+                        clickKick={false}
+                        intro="none"
+                        guides={false}
+                      />
+                    </div>
+                  </div>
+                );
+              }
+              return <p className="bio-copy" key={paragraph}>{withLink(paragraph, bioLinks.get(index))}</p>;
+            })}
+          </div>
         ))}
       </div>
     </section>

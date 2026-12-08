@@ -1,0 +1,85 @@
+# PROJECTS.md: horizontal projects section
+
+Replaces the project rows. One pinned section where vertical scroll drives a horizontal track of full-screen project panels. It is the only pinned section on the site (see `DESIGN.md`). Same visual language as today: display titles, mono metadata, hairlines, grayscale.
+
+## 1. Behavior
+- The section pins; after panel 01 expands from a centered card to full size, scrolling moves a horizontal track of N panels, each `100vw x 100svh`. Pin length is one viewport of expansion plus total track travel, so scroll distance feels proportional to content. See `SCROLL.md` for the master timeline.
+- ScrollTrigger with `pin`, `scrub: 1`, `invalidateOnRefresh: true`, and function-based values so resizes recompute.
+- No snapping. Lenis drives smooth scrolling on fine pointers without reduced motion; see `SCROLL.md`.
+- When the last panel is reached the section unpins and the page continues vertically.
+- On entry panel 01 starts as a centered, uniform-scale card and expands to full size before horizontal travel begins. See `SCROLL.md` for the master timeline and card state.
+- Panel-internal animations use `containerAnimation` (the master timeline) so they fire as each panel enters:
+  - title words: mask reveal, `yPercent 110 -> 0`
+  - thumbnail: opacity reveal inside the statically clipped frame; its image has a subtle horizontal transform parallax
+  - details: fade and rise 24px, staggered
+  Reveals play once on first entry and are not scrubbed.
+
+## 2. Anchors
+- Every panel has an id from its slug (`#webserv`). The nav "Projects" link and the panel index markers are real `<a href="#slug">` elements.
+- Clicking an anchor scrolls to that panel's position inside the pinned range using Lenis `scrollTo` and a computed pixel offset from the ScrollTrigger positions. Panel 01 targets the `expanded` label; never use `scrollIntoView` on the horizontal track. See `SCROLL.md`.
+- The URL hash updates to the active panel's slug with `history.replaceState` (debounced, no history spam). Loading with a hash scrolls straight to that panel.
+- Keyboard: when focus lands on an element inside an off-screen panel, scroll to that panel first (`focusin` handler). Tab order follows DOM order.
+- Provide a visible "Skip projects" link that jumps past the pinned section.
+
+## 3. Panel anatomy (desktop)
+Each panel is `100vw × 100svh`, split into two equal halves.
+
+| Zone | Content |
+|---|---|
+| Left, top row | mono index `0N / 07` and mono repo path together on one line |
+| Left, below row | one-line project title, top-left aligned; all panels share `clamp(3rem, 8vw, 15rem)` with no per-title fitting |
+| Left, lower block | existing summary, optional details and highlights, stack tags and links, separated by a consistent fluid gap; bottom-align the whole block above the progress strip when its natural flow would leave excessive space below the links |
+| Left, bottom | progress strip with index markers `01..07` as anchors, active one highlighted, thin fill line scrubbed with progress; place `Skip projects` at the right of this row |
+| Right half | full-bleed thumbnail from top to bottom, flush to the viewport's right edge; only its left edge has a `1px solid var(--ln)` hairline |
+
+Rules:
+- Use the existing project descriptions as the summary. Do not write new copy. Details and highlights are optional fields; if empty, the block is omitted (no filler, no lorem).
+- Keep optional content concise enough for the left half at `1366 × 768`; do not add scrolling inside a pinned panel. If the content cannot fit, shorten `details` first, then highlights.
+- No hover-only content. Everything visible must be reachable by touch and keyboard.
+- No cards, no shadows, no radius.
+
+## 4. Thumbnails (placeholder now, real later)
+Component `ProjectThumb`: renders the real image if `thumb` is set, otherwise a placeholder.
+- Desktop frame: `50vw × 100svh`, full-bleed and flush to the top, right and bottom viewport edges. Use only a `1px solid var(--ln)` left border; no margin or floating-box treatment. The area is fully opaque so Dither does not show through.
+- Stacked frame: full width, 16:10, above the text.
+- Placeholder: centered mono label `THUMBNAIL / 0N`, plus a subtle pattern (diagonal hairlines or a static dither-like CSS pattern). No color, no gradients, no images.
+- Real thumbnails: WebP, 1600x1000 (16:10), grayscale via CSS filter so every thumbnail matches the monochrome system. `loading="lazy"`, `decoding="async"`, explicit width/height to avoid layout shift.
+- Motion: opacity reveal and slight horizontal transform parallax of the image inside its overflow-hidden frame relative to the track (about 6% travel); cursor ring-fill on hover as with other interactive elements. Keep the image slightly oversized so parallax never exposes the frame edges. The frame clips statically; animated `clip-path` would conflict with `DESIGN.md`'s transform-and-opacity-only rule.
+- Replacing a placeholder must need only a file in `public/` and one field in the data.
+
+## 5. Data (typed, one place)
+```ts
+type Project = {
+  slug: string;          // anchor id
+  title: string;
+  summary: string;       // existing description
+  repo: string;          // e.g. "MliliGenes/42-webserv"
+  links: { label: string; href: string }[];
+  stack: string[];
+  details?: string[];    // optional paragraphs
+  highlights?: string[]; // optional, 2-4 short lines
+  thumb?: string;        // optional path; placeholder when absent
+};
+```
+Real repo URLs must be used for links (no placeholder links to the profile page).
+
+## 6. Responsive and reduced motion
+- Pin and horizontal movement only when `(min-width: 768px) and (pointer: fine)` and no `prefers-reduced-motion` (use `ScrollTrigger.matchMedia` / `gsap.matchMedia`).
+- Otherwise the same panels stack vertically, each `min-height: 100svh`, thumbnail above text, reveals disabled or instant. Anchors still work via normal scrolling.
+- Tablets and touch devices get the stacked layout; no horizontal scroll hijacking on touch.
+
+## 7. Performance
+- Animate `transform` and `opacity` only on the track and panels; `will-change: transform` on the track only while pinned.
+- Call `ScrollTrigger.refresh()` after fonts load and after thumbnails resolve their size (explicit dimensions should make this rare).
+- Ambient layers: the Dither background moves from 0.7 during the card phase to 0.12 at the expanded label, then stays at 0.12 through horizontal travel (`SCROLL.md`); the grain overlay is unchanged.
+
+## 8. Acceptance
+- Scrolling is smooth, with no jump when pinning starts or ends, and works after a window resize.
+- Every anchor, including from the nav and from a direct URL hash, lands on the right panel.
+- Tabbing through a panel's links brings that panel into view.
+- Mobile and reduced-motion users see a working vertical layout.
+- Replacing one placeholder with a real image requires no code change.
+- Text contrast AA over both ambient layers.
+
+## 9. Out of scope
+Drag-to-scroll, wheel hijacking, per-panel background changes, video thumbnails, case-study subpages.

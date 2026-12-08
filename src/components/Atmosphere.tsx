@@ -58,7 +58,8 @@ export default function Atmosphere() {
         const opacity = (name: string) => Number(css.getPropertyValue(`--fx-opacity-${name}`));
         const sections = [
           { selector: '#about', name: 'about' }, { selector: '.marquee', name: 'marquee' },
-          { selector: '#projects', name: 'projects' }, { selector: '#checkpoints', name: 'projects' },
+          { selector: '#projects', name: 'card' },
+          { selector: '#checkpoints', name: 'checkpoints' },
           { selector: '.closing', name: 'closing' },
         ];
         // Timeline seconds represent scroll pixels. Rebuild after resize/fonts

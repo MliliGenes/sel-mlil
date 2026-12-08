@@ -39,10 +39,11 @@ Use these values as tokens (`--z-bg`, `--z-grain`, ...), not literals.
 | Hero | 1 |
 | About (body copy) | 0.2 |
 | Marquee | 0.35 |
-| Projects (rows and text) | 0.12 |
+| Projects | 0.7 while panel 01 is a card, easing to 0.12 by the end of expansion, then 0.12 through horizontal travel (`SCROLL.md`) |
+| Checkpoints | 0 behind the raycast corridor, then resume the section-driven fade into Closing (`CHECKPOINTS.md`) |
 | Closing | 0.6 |
 
-Checkpoints inherit the Projects value (0.12), keeping the long-form content quiet. Transition toward each value over the preceding 75% of the viewport, reaching it at that section's top; do not let adjacent transitions skip the marquee's 0.35 target. Refresh positions after fonts load and viewport changes. Reduced motion uses direct scroll-position opacity feedback without smoothing; the canvas image itself stays static.
+Checkpoints set Dither to 0 for the corridor, then restore the section-driven value as the pin releases into Closing (`CHECKPOINTS.md`). Transition toward each value over the preceding 75% of the viewport, reaching it at that section's top; do not let adjacent transitions skip the marquee's 0.35 target. Refresh positions after fonts load and viewport changes. Reduced motion uses direct scroll-position opacity feedback without smoothing; the canvas image itself stays static.
 
 Opacity behind body text must never push contrast below AA. Check at the highest value that sits behind text.
 
@@ -105,7 +106,7 @@ Installed using the requested `npx shadcn@latest add @react-bits/Dither-TS-TW` (
 | Render suspension | Added `paused` prop for the opacity threshold; cancel RAF when hidden, paused, offscreen or context-lost |
 | DPR | Local renderer clamp of 1.5 while respecting lower device DPR |
 
-The explicit palette matters: upstream's non-palette path quantizes linear RGB and can produce values beyond the intended wave gray. A bounded palette makes the contrast calculation reliable. The local scheduler also fixes upstream reduced-motion pointer wakeups, handles live preference changes, and releases GPU resources/listeners on cleanup.
+The explicit palette matters: upstream's non-palette path quantizes linear RGB and can produce values beyond the intended wave gray. A bounded palette makes the contrast calculation reliable. The local scheduler also fixes upstream reduced-motion pointer wakeups, handles live preference changes, and releases GPU resources/listeners on cleanup. Project card expansion temporarily raises the layer to 0.7, then scrubs it to 0.12 by the expanded label as defined in `SCROLL.md`.
 
 Grain uses a 233px seamless SVG tile (within the specified range), grayscale turbulence, the specified theme opacity/blend modes, and eight discrete background-position steps per second. Its CSS animation is the explicit exception to the interaction-only transform/opacity rule. There is no easter-egg overlay in this checkout; its reserved token is still 200, below grain and cursor.
 

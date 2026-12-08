@@ -4,10 +4,10 @@ Type-led, scroll-driven, monochrome. Keep the v1 voice ("works exactly as descri
 
 ## Principles
 1. **Type is the visual.** No images required; giant type does the work.
-2. **Scroll is the interaction.** Motion is tied to scroll position or a direct user action. The marquee and the two ambient layers specified in `ANIMATION.md` are the only continuous exceptions.
+2. **Scroll is the interaction.** Motion is tied to scroll position or a direct user action, never decorative loops (the marquee is the one exception).
 3. **One idea per viewport.** Sections are full-bleed and breathe.
 4. **Monochrome.** Black, off-white, grays. State is shown by inversion, not color.
-5. **Simple to build.** GSAP + ScrollTrigger, CSS variables. The one exception is the React Bits Dither background (see `ANIMATION.md`).
+5. **Simple to build.** GSAP + ScrollTrigger, CSS variables, and Lenis for fine-pointer smooth scroll. The visual dependency exception is the React Bits Dither background (see `ANIMATION.md`).
 6. **Texture over decoration.** A dithered background and a film-grain overlay add depth; both stay grayscale and never compete with the type.
 
 ## Color tokens
@@ -19,8 +19,6 @@ Type-led, scroll-driven, monochrome. Keep the v1 voice ("works exactly as descri
 | `--ln` | `#222222` | `#d6d6d2` | hairlines |
 
 No accent color. Hover and cursor states use `mix-blend-mode: difference` with white.
-
-The inversion white is the invariant `--inverse` token. With atmosphere enabled, secondary text uses `--atmosphere-mu`, a 50% sRGB mix of `--mu` toward `--fg`, so the original palette remains intact while labels and credits retain AA contrast over both layers. CSS variables are mapped into Tailwind v4's `@theme inline` in `src/index.css`.
 
 ## Typography
 | Role | Font | Spec |
@@ -46,17 +44,21 @@ Rules: display is always uppercase and always tight; never set body copy in Arch
 | Scrub | `scrub: true` for parallax, `scrub: 0.2` for progress |
 
 Rules:
-- Animate `transform` and `opacity` only for page interactions. `ANIMATION.md` explicitly permits shader time and stepped grain `background-position` for the ambient layers.
-- Max one pinned section; none required in v2.
+- Animate `transform` and `opacity` only.
+- Smooth scrolling via Lenis on fine pointers without reduced motion; see `SCROLL.md` for its GSAP ticker integration and native-scroll fallback.
+- Max two pinned sections: horizontal projects (`SCROLL.md`) and the checkpoint corridor (`CHECKPOINTS.md`). Keep about 40vh of normal flow between them; nothing else pins.
 - Mask reveals: text is split into words, each inside an `overflow: hidden` wrapper, animated `yPercent: 110 -> 0`.
 - `prefers-reduced-motion`: skip all animations, show final state, keep the static cursor.
 
 ## Scroll patterns (ScrollTrigger)
-1. **Hero drift:** both lines are left-aligned to the label gutter and start at zero horizontal offset at scroll 0. No entrance animation hides the name. The lines move in opposite horizontal directions only as you scroll out (scrub).
-2. **Word-by-word statement:** words go from 60% to 100% opacity as the statement crosses the viewport (scrub). The former 15% starting value failed AA; the higher floor keeps large text readable with the ambient layers.
-3. **Velocity marquee:** outlined, oversized keyword strip that speeds up with scroll velocity and decays back to idle.
-4. **Row reveals:** list rows rise 60px and fade in once, when they hit 88% of the viewport.
-5. **Progress bar:** 2px bar at top, scaleX tied to page scroll.
+1. **Hero drift:** each hero line moves in opposite horizontal directions as you scroll out (scrub).
+2. **Hero letter response:** on fine, hovering pointers without reduced motion, nearby letters lean toward the pointer individually within a circular falloff; line drift stays on the parent lines.
+3. **Word-by-word statement:** words go from 15% to 100% opacity as the statement crosses the viewport (scrub).
+4. **Velocity marquee:** outlined, oversized keyword strip that speeds up with scroll velocity and decays back to idle.
+5. **Horizontal projects:** the pinned section begins with panel 01 as a centered card that scales up into the full panel, then vertical scroll moves the horizontal track. See `SCROLL.md`; it replaces the row list and stacks vertically on touch and with reduced motion.
+6. **Checkpoint corridor:** a second pinned, grayscale 2D raycast walk generated from chronologically ordered checkpoint data. The camera dwells at each year then travels to the next; DOM cards and anchors stay available. See `CHECKPOINTS.md`; touch, narrow and reduced-motion modes use a stacked list.
+7. **Progress bar:** 2px bar at top, scaleX tied to page scroll.
+8. **Side reveals:** About and Closing use the shared scrubbed scale and left/right entry recipe in `MOTION.md`; the closing heading uses two side reveals instead of the word scrub. Checkpoints use the corridor specified by `CHECKPOINTS.md`.
 
 ## Custom cursor
 - Fine pointers only (`@media (pointer: fine)`); touch devices keep native behavior. Native cursor hidden only when the custom one is active.
@@ -65,37 +67,24 @@ Rules:
 - States: default; **link/row hover** = ring fills and scales to ~2.2x, inverting whatever text is beneath.
 - Never block text selection or focus outlines; keep keyboard focus visible.
 
-## Grain
-A single static noise layer over every page. It is texture, not motion, so it does not conflict with principle 2 — nothing about it animates.
-
-- `position: fixed`, full viewport, `z-index: 40`: above content, below the progress bar (50), cursor (90) and skip link (100).
-- `pointer-events: none`, `aria-hidden`. Nothing is ever behind it for input purposes.
-- Strength is the token `--grain-opacity: 0.06`; tile `--grain-size: 160px`.
-- Source is an SVG data-URI: `feTurbulence` (fractalNoise, `baseFrequency 0.85`, 3 octaves, `stitchTiles`) run through a `feColorMatrix` that takes luminance and forces alpha to 1. Two traps, both measured: SVG filters default to `color-interpolation-filters: linearRGB`, which centres the noise at 186 rather than 128, and a noisy alpha channel makes the grain patchy. The filter therefore sets `color-interpolation-filters="sRGB"` and outputs opaque mid-grey. Still monochrome, still no accent colour.
-- **Blend mode is theme-aware**: `lighten` on dark, `darken` on light. This is not a style preference — it was measured. On `#0a0a0a`, `soft-light` and `overlay` are proportional to the backdrop and collapse to a max delta of 1/255 even at 40% opacity, i.e. genuinely invisible; `multiply` and `screen` only register in one theme each. `lighten`/`darken` give a symmetric ~11/255 peak and ~1.35 rms in both themes at 0.06.
-- Known cost, accepted deliberately: the blend lifts the dark page background by roughly 7/255 (`#0a0a0a` renders nearer `#111`). That haze is inherent to getting grain onto near-black — a zero-haze blend cannot produce variation there. Contrast stays far above AA in both themes; measured text contrast remains >13:1.
-- No dependency and no canvas: this deliberately does not spend the single WebGL budget, which stays reserved for the deferred shader.
-- Hidden entirely under `forced-colors`, where blending and backgrounds are overridden by the OS palette anyway.
-
-## Hero cursor lean
-Fine pointers only (`pointer: fine` + `hover: hover`), inside the no-preference branch. Each name line eases toward the pointer — ±24px on x, ±12px on y, `power3.out` over `0.35s` — and returns to rest on `pointerleave`.
-
-- Implemented with `gsap.quickTo` on `x`/`y`. GSAP keeps these channels separate from the drift's `xPercent`, so the scroll scrub and the lean compose rather than overwrite each other.
-- Pointer events are filtered to `pointerType === 'mouse'`, so a touch that lands on the hero never triggers it.
-- Touch devices and reduced motion get no lean at all. The name is fully readable without it — this is pure enhancement, never hover-only content.
-
 ## Components
 - **Hero:** two-line name, mono role line, scroll hint.
 - **Statement:** large paragraph with word-scrub.
 - **Marquee:** outlined display text (stroke only), infinite.
-- **Project row:** mono index, display title, short description, mono tags. Hover shifts the title right 24px and triggers the cursor state.
+- **Project panel:** full-screen panel with mono index, display title, summary, optional details, mono tags, links and a thumbnail (placeholder until real art exists). Full anatomy in `PROJECTS.md`.
+- **Checkpoints:** chronologically sorted DOM station cards over a token-colored 2D raycast corridor on fine desktop pointers; stacked, canvas-free cards elsewhere. Full behavior in `CHECKPOINTS.md`.
 - **Closing:** giant call to action, links in mono.
+
+## Widgets
+- The hero uses a 130px circular `SCROLL / ABOUT / ` badge (2 repeats, 11px JetBrains Mono 400, 14s clockwise spin) linking to About; the closing section uses a matching `BACK TO TOP / ` badge spinning counterclockwise and returning to the page top. Each includes a centered arrow, a decorative ring, and a visible keyboard focus outline.
+- Rings and text use `currentColor` from `--mu`, brightening to `--fg` on hover or focus. Neither badge is draggable or tilted. Reduced motion leaves the ring and lettering static; the rotating loop runs only while the badge is in view. Keep both badges out of project panels and let the grain overlay remain above them.
+- `motion` is allowed only for the React Bits CircularText widget; all other site motion remains on GSAP and Lenis.
 
 ## Accessibility and performance
 - Text contrast AA minimum (`--mu` on `--bg` is for secondary text only).
 - Split-text wrappers keep the original text readable to screen readers (`aria-label` on the parent).
 - No layout-affecting animation; no scroll hijacking.
-- Use GSAP and ScrollTrigger for page motion, with an exact GSAP version. The Dither exception is defined in `ANIMATION.md`; its installed native-WebGL2 implementation requires no additional dependency.
+- Load GSAP, ScrollTrigger and Lenis only for scroll motion; pin exact versions.
 
 ## Atmosphere
 Ambient layers are specified in `ANIMATION.md`: a fixed Dither background whose opacity is scrubbed per section, and a grain overlay over the whole page. Rules here:
