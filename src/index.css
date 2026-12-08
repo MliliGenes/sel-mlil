@@ -106,8 +106,7 @@ a:hover, button:hover { color: var(--fg); }
    negative margin cancels it, so the content box — and therefore the layout —
    is byte-identical while the clip edge moves out of the way. */
 .hero-title > .word-mask { display: block; padding-inline: 12%; margin-inline: -12%; }
-.hero-line, .hero-reveal, .statement-word { display: inline-block; }
-.hero-char { display: inline-block; }
+.hero-line, .hero-reveal, .hero-char, .statement-word { display: inline-block; }
 .hero-title > .word-mask { text-align: left; }
 .hero-line { white-space: nowrap; }
 .hero-bottom { display: flex; justify-content: space-between; align-items: end; gap: 2rem; }
