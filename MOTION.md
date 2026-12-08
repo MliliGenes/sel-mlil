@@ -1,6 +1,6 @@
 # MOTION.md: side reveals (scale + left/right entry)
 
-Extends the projects section's scroll-driven scale into About and Closing. The full-screen card expand stays unique to projects (`SCROLL.md`); everything here uses small amplitudes so that moment stays special. Checkpoints now follow the corridor spec in `CHECKPOINTS.md`.
+Extends the projects section's scroll-driven scale into About and Closing. The full-screen card expand stays unique to projects (`SCROLL.md`); everything here uses small amplitudes so that moment stays special. Checkpoints follow the shared reveal recipe here, with timing in `GALLERY.md` and other stage behavior in `CHECKPOINTS.md`.
 
 ## 1. The shared recipe
 One helper (hook or function, e.g. `useSideReveal`) used by every section below. Never write per-section one-off tweens.
@@ -34,7 +34,7 @@ All effects here exist only under the same `gsap.matchMedia` condition as the ca
 Add a second row running the opposite direction, same words in reverse order, same outlined style, same scroll-velocity coupling. The existing pause control pauses both rows. Static under reduced motion. Drop this if it looks busy.
 
 ## 5. Checkpoints
-Superseded by `CHECKPOINTS.md`: the two-sided timeline is replaced by the pinned corridor. Checkpoints retain the shared side-reveal recipe for their active DOM cards; the corridor spec controls their station timing, order and responsive fallback.
+Superseded by `CHECKPOINTS.md` and `GALLERY.md`: the two-sided timeline is replaced by a pinned gallery hall. Checkpoints retain the shared side-reveal recipe for their active DOM zones; `GALLERY.md` controls zone timing, and `CHECKPOINTS.md` controls the remaining stage behavior and responsive fallback.
 
 ## 6. Closing
 - The heading becomes two lines, "LET'S BUILD" and "SOMETHING.": the first enters from the left, the second from the right, both scaling up with the recipe. No exit (last section). This replaces the word-by-word scrub on this heading; don't stack both.

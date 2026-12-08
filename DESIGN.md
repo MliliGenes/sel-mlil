@@ -7,7 +7,7 @@ Type-led, scroll-driven, monochrome. Keep the v1 voice ("works exactly as descri
 2. **Scroll is the interaction.** Motion is tied to scroll position or a direct user action, never decorative loops (the marquee is the one exception).
 3. **One idea per viewport.** Sections are full-bleed and breathe.
 4. **Monochrome.** Black, off-white, grays. State is shown by inversion, not color.
-5. **Simple to build.** GSAP + ScrollTrigger, CSS variables, and Lenis for fine-pointer smooth scroll. The visual dependency exception is the React Bits Dither background (see `ANIMATION.md`).
+5. **Simple to build.** GSAP + ScrollTrigger, CSS variables, and Lenis for fine-pointer smooth scroll. Visual dependencies are limited to React Bits Dither and the ticket-authorized Three.js checkpoints hall.
 6. **Texture over decoration.** A dithered background and a film-grain overlay add depth; both stay grayscale and never compete with the type.
 
 ## Color tokens
@@ -46,7 +46,7 @@ Rules: display is always uppercase and always tight; never set body copy in Arch
 Rules:
 - Animate `transform` and `opacity` only.
 - Smooth scrolling via Lenis on fine pointers without reduced motion; see `SCROLL.md` for its GSAP ticker integration and native-scroll fallback.
-- Max two pinned sections: horizontal projects (`SCROLL.md`) and the checkpoint corridor (`CHECKPOINTS.md`). Keep about 40vh of normal flow between them; nothing else pins.
+- Max two pinned sections: horizontal projects (`SCROLL.md`) and the checkpoint gallery (`CHECKPOINTS.md`, `GALLERY.md`). Keep about 40vh of normal flow between them; nothing else pins.
 - Mask reveals: text is split into words, each inside an `overflow: hidden` wrapper, animated `yPercent: 110 -> 0`.
 - `prefers-reduced-motion`: skip all animations, show final state, keep the static cursor.
 
@@ -56,9 +56,9 @@ Rules:
 3. **Word-by-word statement:** words go from 15% to 100% opacity as the statement crosses the viewport (scrub).
 4. **Velocity marquee:** outlined, oversized keyword strip that speeds up with scroll velocity and decays back to idle.
 5. **Horizontal projects:** the pinned section begins with panel 01 as a centered card that scales up into the full panel, then vertical scroll moves the horizontal track. See `SCROLL.md`; it replaces the row list and stacks vertically on touch and with reduced motion.
-6. **Checkpoint corridor:** a second pinned, grayscale 2D raycast walk generated from chronologically ordered checkpoint data. The camera dwells at each year then travels to the next; DOM cards and anchors stay available. See `CHECKPOINTS.md`; touch, narrow and reduced-motion modes use a stacked list.
+6. **Checkpoint gallery:** a second pinned, grayscale Three.js hall generated from chronologically ordered checkpoint data, with typographic wall frames and a camera that turns to face each station. DOM station zones and anchors stay available in a 12-column Z-pattern. See `CHECKPOINTS.md` and `GALLERY.md`; touch, narrow, reduced-motion and WebGL-failure modes use a stacked list.
 7. **Progress bar:** 2px bar at top, scaleX tied to page scroll.
-8. **Side reveals:** About and Closing use the shared scrubbed scale and left/right entry recipe in `MOTION.md`; the closing heading uses two side reveals instead of the word scrub. Checkpoints use the corridor specified by `CHECKPOINTS.md`.
+8. **Side reveals:** About and Closing use the shared scrubbed scale and left/right entry recipe in `MOTION.md`; the closing heading uses two side reveals instead of the word scrub. Checkpoints use the zone recipe in `MOTION.md` and timing in `GALLERY.md`.
 
 ## Custom cursor
 - Fine pointers only (`@media (pointer: fine)`); touch devices keep native behavior. Native cursor hidden only when the custom one is active.
@@ -72,7 +72,7 @@ Rules:
 - **Statement:** large paragraph with word-scrub.
 - **Marquee:** outlined display text (stroke only), infinite.
 - **Project panel:** full-screen panel with mono index, display title, summary, optional details, mono tags, links and a thumbnail (placeholder until real art exists). Full anatomy in `PROJECTS.md`.
-- **Checkpoints:** chronologically sorted DOM station cards over a token-colored 2D raycast corridor on fine desktop pointers; stacked, canvas-free cards elsewhere. Full behavior in `CHECKPOINTS.md`.
+- **Checkpoints:** chronologically sorted DOM stations over a lazy Three.js gallery hall, arranged in a 12-column Z-pattern on fine desktop pointers; stacked, canvas-free stations elsewhere. Full behavior in `CHECKPOINTS.md` and `GALLERY.md`.
 - **Closing:** giant call to action, links in mono.
 
 ## Widgets
@@ -89,7 +89,7 @@ Rules:
 ## Atmosphere
 Ambient layers are specified in `ANIMATION.md`: a fixed Dither background whose opacity is scrubbed per section, and a grain overlay over the whole page. Rules here:
 - Both are grayscale and use no accent color.
-- Only one WebGL canvas on the site.
+- At most one WebGL canvas renders at a time; the Dither background pauses while the checkpoints hall renders. Its context may remain allocated but idle during the hall; the Three.js renderer is disposed when the hall leaves view.
 - Z-index scale: background 0, content 1, progress bar 50, easter-egg overlay 200, grain 250, cursor 300.
 - Hero must be fully visible at scroll 0 (name not clipped by drift or by the layers).
 

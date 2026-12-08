@@ -46,9 +46,14 @@ export default function Atmosphere() {
     if (!element) return;
     let active = true;
     let wasPaused = false;
-    const observer = new MutationObserver(() => {
+    const readPaused = () => {
       const opacity = Number.parseFloat(element.style.opacity);
-      const next = Number.isFinite(opacity) && opacity <= 0.05;
+      return Number.isFinite(opacity) && opacity <= 0.05;
+    };
+    wasPaused = readPaused();
+    setPaused(wasPaused);
+    const observer = new MutationObserver(() => {
+      const next = readPaused();
       if (next !== wasPaused) { wasPaused = next; setPaused(next); }
     });
     observer.observe(element, { attributes: true, attributeFilter: ['style'] });
@@ -92,7 +97,7 @@ export default function Atmosphere() {
     return () => { active = false; observer.disconnect(); context.revert(); };
   }, []);
 
-  return <div ref={layer} className="ambient-layer" aria-hidden="true">
+  return <div ref={layer} className="ambient-layer" data-render-paused={paused ? 'true' : 'false'} aria-hidden="true">
     {appearance && <BackgroundFallback><Suspense fallback={null}>
       <Dither waveColor={appearance.wave} backgroundColor={appearance.background} palette={appearance.palette}
         colorNum={4} pixelSize={appearance.pixelSize} waveSpeed={0.015} waveAmplitude={0.18} waveFrequency={3}

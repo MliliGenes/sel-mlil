@@ -28,6 +28,7 @@ export default function Projects() {
       });
       window.clearTimeout(hashTimer);
       hashTimer = window.setTimeout(() => {
+        if (!trigger?.isActive || window.location.hash.startsWith('#cp-') || window.location.hash === '#closing') return;
         const hash = `#${projects[safeIndex].slug}`;
         if (window.location.hash !== hash) window.history.replaceState(null, '', hash);
       }, 100);

@@ -19,7 +19,7 @@ Use these values as tokens (`--z-bg`, `--z-grain`, ...), not literals.
 
 **Install:** `npx shadcn@latest add @react-bits/Dither-TS-TW` (TypeScript + Tailwind variant). The code is copied into the repo, so we own it and may patch it. Check which dependencies it adds (it is WebGL based), pin exact versions, and list them in the final report.
 
-**Placement:** one fixed canvas behind all sections. No second canvas anywhere on the site. If any old Three.js scene still exists, remove it.
+**Placement:** one fixed canvas behind all sections. The checkpoints hall owns a separate, lazy Three.js canvas only while that section is in view. Dither must be paused before the hall creates its WebGL context and remains paused while the hall renders; dispose the hall renderer when it leaves view. At most one WebGL canvas renders at a time.
 
 **Look (intent; map to the component's actual props):**
 | Intent | Value |
@@ -40,10 +40,10 @@ Use these values as tokens (`--z-bg`, `--z-grain`, ...), not literals.
 | About (body copy) | 0.2 |
 | Marquee | 0.35 |
 | Projects | 0.7 while panel 01 is a card, easing to 0.12 by the end of expansion, then 0.12 through horizontal travel (`SCROLL.md`) |
-| Checkpoints | 0 behind the raycast corridor, then resume the section-driven fade into Closing (`CHECKPOINTS.md`) |
+| Checkpoints | 0 behind the Three.js gallery, then resume the section-driven fade into Closing (`CHECKPOINTS.md`, `GALLERY.md`) |
 | Closing | 0.6 |
 
-Checkpoints set Dither to 0 for the corridor, then restore the section-driven value as the pin releases into Closing (`CHECKPOINTS.md`). Transition toward each value over the preceding 75% of the viewport, reaching it at that section's top; do not let adjacent transitions skip the marquee's 0.35 target. Refresh positions after fonts load and viewport changes. Reduced motion uses direct scroll-position opacity feedback without smoothing; the canvas image itself stays static.
+Checkpoints set Dither to 0 for the gallery, then restore the section-driven value as the pin releases into Closing (`CHECKPOINTS.md`, `GALLERY.md`). Transition toward each value over the preceding 75% of the viewport, reaching it at that section's top; do not let adjacent transitions skip the marquee's 0.35 target. Refresh positions after fonts load and viewport changes. Reduced motion uses direct scroll-position opacity feedback without smoothing; the canvas image itself stays static.
 
 Opacity behind body text must never push contrast below AA. Check at the highest value that sits behind text.
 
@@ -79,7 +79,7 @@ Opacity behind body text must never push contrast below AA. Check at the highest
 | `--z-*` | scale from section 1 |
 
 ## 5. Acceptance
-- One WebGL canvas on the whole site.
+- At most one WebGL canvas renders at a time. During the checkpoints hall, Dither is faded out and its RAF is paused before Three.js renders; two contexts may be allocated, but they must not render concurrently.
 - Hero reads clearly at scroll 0 with the name fully visible and not clipped.
 - Text contrast AA in every section with both layers at their highest opacity.
 - 60fps scroll on a mid-range laptop; no jank on a phone.
