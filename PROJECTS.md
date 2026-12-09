@@ -5,7 +5,7 @@ Replaces the project rows. One pinned section where vertical scroll drives a hor
 ## 1. Behavior
 - The section pins; after panel 01 expands from a centered card to full size, scrolling moves a horizontal track of N panels, each `100vw x 100svh`. Pin length is one viewport of expansion plus total track travel, so scroll distance feels proportional to content. See `SCROLL.md` for the master timeline.
 - ScrollTrigger with `pin`, `scrub: 1`, `invalidateOnRefresh: true`, and function-based values so resizes recompute.
-- Snaps to the nearest panel during horizontal travel (never during the card expand), driven through Lenis. Lenis drives smooth scrolling on fine pointers without reduced motion; see `SCROLL.md`.
+- Horizontal travel follows scroll position directly without automatic snapping. Numbered markers and anchors provide precise jumps. Lenis drives smooth scrolling on fine pointers without reduced motion; see `SCROLL.md`.
 - When the last panel is reached the section unpins and the page continues vertically.
 - On entry panel 01 starts as a centered, uniform-scale card and expands to full size before horizontal travel begins. See `SCROLL.md` for the master timeline and card state.
 - Panel-internal animations use `containerAnimation` (the master timeline) so they fire as each panel enters:

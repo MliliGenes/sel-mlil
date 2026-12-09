@@ -10,7 +10,7 @@ Decisions from the grilling session. This file supersedes conflicting lines in `
   - `gsap.ticker.add((t) => lenis.raf(t * 1000))` and `gsap.ticker.lagSmoothing(0)`
 - Do not instantiate Lenis on narrow screens, touch pointers or with `prefers-reduced-motion`; all use native scrolling.
 - Tune by feel: start `lerp` at 0.1 (lower is floatier). Never add `ScrollTrigger.normalizeScroll`.
-- **Snapping:** after the horizontal travel begins, scrolling snaps to the nearest project panel through `lenis.scrollTo` (duration about 0.35, expo-out easing) as soon as scroll velocity settles (no fixed delay). Never snap during the card expand, outside the pinned range, or via ScrollTrigger's own `snap` config, which fights Lenis. Anchors and markers keep their precise jumps.
+- **No automatic snapping:** the pinned horizontal track follows scroll position continuously through Lenis. Use anchors and numbered markers for precise jumps; do not add Lenis or ScrollTrigger snap behavior.
 - **Anchors:** replace ScrollToPlugin calls with `lenis.scrollTo(offsetPx, { duration: ~1, easing: expo-out style })`. Offsets are still computed from the ScrollTrigger positions. Hash `replaceState`, deep links and the "Skip projects" link keep working through the same function.
 - **Focus into an off-screen panel:** `lenis.scrollTo` with a short duration (about 0.4s).
 - **Overlays (easter-egg overlay, any future modal):** call `lenis.stop()` on open and `lenis.start()` on close, instead of toggling `body` overflow. Inner scrollable regions get `data-lenis-prevent`.
@@ -50,7 +50,7 @@ Decisions from the grilling session. This file supersedes conflicting lines in `
 - Grain still covers the card and everything else.
 
 ## 4. Supersedes
-- `PROJECTS.md`: remove any ScrollToPlugin references (section 2); section 1 now follows the master timeline and Lenis snapping above.
+- `PROJECTS.md`: remove any ScrollToPlugin references (section 2); section 1 now follows the master timeline and continuous Lenis scrolling above.
 - `ANIMATION.md`: the Projects row of the section-opacity table becomes "0.7 while a card, easing to 0.12 by the end of the expand, then 0.12".
 - `DESIGN.md`: Scroll patterns item 4 gains "starts as a card that scales up into panel 01"; the motion rules gain "smooth scrolling via Lenis on fine pointers without reduced motion".
 

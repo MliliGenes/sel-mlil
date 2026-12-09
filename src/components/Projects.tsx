@@ -179,39 +179,7 @@ export default function Projects() {
         const revealLine = window.innerWidth * 0.75;
         if (bounds.top < window.innerHeight && bounds.bottom > 0 && bounds.left < revealLine && bounds.right > revealLine) playReveal();
       });
-      // Snap to the nearest project panel once the horizontal travel has begun.
-      // Driven through Lenis (not ScrollTrigger snap) so it shares the smooth-scroll clock.
-      const SNAP_VELOCITY = 0.5;
-      let snapping = false;
-      const cardPhase = () => window.innerHeight / totalDistance();
-      const panelProgress = (index: number) => {
-        const phase = cardPhase();
-        const fraction = projects.length > 1 ? index / (projects.length - 1) : 0;
-        return phase + fraction * (1 - phase);
-      };
-      // User input cancels an in-flight snap so the flag can never get stuck.
-      const offInput = lenis.on('virtual-scroll', () => { snapping = false; });
-      const offScroll = lenis.on('scroll', () => {
-        if (!trigger || snapping || Math.abs(lenis.velocity) > SNAP_VELOCITY) return;
-        const span = trigger.end - trigger.start;
-        if (span <= 0) return;
-        const progress = (lenis.scroll - trigger.start) / span;
-        const phase = cardPhase();
-        if (progress < phase || progress > 1) return;
-        const index = Math.round(((progress - phase) / (1 - phase)) * (projects.length - 1));
-        const target = trigger.start + panelProgress(index) * span;
-        if (Math.abs(target - lenis.scroll) < 4) return;
-        snapping = true;
-        lenis.scrollTo(target, {
-          duration: 0.35,
-          easing: value => 1 - Math.pow(3, -10 * value),
-          force: true,
-          onComplete: () => { snapping = false; setActive(index); revealPanel.get(index)?.(); },
-        });
-      });
       return () => {
-        offInput();
-        offScroll();
         trigger = undefined;
         firstLinks.forEach(link => { link.inert = false; });
         markers.forEach(marker => { marker.inert = false; });

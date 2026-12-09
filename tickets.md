@@ -29,7 +29,7 @@ Use the local dev/preview server; do not deploy.
 
 - Inspect desktop, 320px, 390px and tablet widths, plus 200% zoom: no clipped copy, overlaps or horizontal page scroll.
 - Check both system color schemes, font loading/fallbacks, and text contrast.
-- Verify hero drift, word scrub, seamless velocity marquee and pause/resume, once-only project reveals, pin start/end, progress and snapping.
+- Verify hero drift, word scrub, seamless velocity marquee and pause/resume, once-only project reveals, pin start/end, progress, and precise anchor navigation.
 - Test project anchors, direct `/#webserv`, keyboard focus recovery, skip link, visible focus, and panel placement after resize mid-scroll.
 - Test touch/coarse pointer: no custom cursor or hover-only content. Verify cursor inversion in both themes on a fine pointer.
 - Toggle reduced motion live and reload with it enabled: readable final states, wrapped static marquee, no lag/scale or leftover transforms/listeners.
