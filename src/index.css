@@ -156,9 +156,9 @@ html.cx .circular-text, html.custom-cursor-active .circular-text { cursor: none 
 .tags { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; list-style: none; padding: 0; margin: 0; }
 .project-links { display: flex; flex-wrap: wrap; gap: 1rem 2rem; }
 .project-links a { padding-block: 0.5rem; }
-.project-thumb { position: absolute; z-index: 0; inset: 0 0 0 auto; width: 50vw; height: 100svh; aspect-ratio: auto; margin: 0; overflow: hidden; border: 0; border-left: 1px solid var(--ln); background: color-mix(in srgb, var(--bg), var(--fg) 4%); }
+.project-thumb { --thumb-inset: clamp(1rem, 1.5vw, 2rem); position: absolute; z-index: 0; inset: 0 0 0 auto; display: grid; place-items: center; width: 50vw; height: 100svh; margin: 0; padding: var(--thumb-inset); overflow: hidden; border: 0; border-left: 1px solid var(--ln); background: color-mix(in srgb, var(--bg), var(--fg) 4%); }
 .project-thumb { z-index: 1; }
-.project-thumb-media { position: relative; left: -6%; width: 112%; height: 100%; }
+.project-thumb-media { position: relative; width: min(100%, calc(100svh - var(--thumb-inset) - var(--thumb-inset))); aspect-ratio: 1 / 1; height: auto; overflow: hidden; border: 1px solid var(--ln); }
 .project-thumb-image, .project-thumb-placeholder { display: block; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1); }
 .project-thumb-art { display: block; width: 100%; height: 100%; }
 .project-thumb-art > svg { display: block; width: 100%; height: 100%; }
@@ -261,7 +261,7 @@ html.cx .circular-text, html.custom-cursor-active .circular-text { cursor: none 
   .projects-section { height: auto; min-height: 0; overflow: visible; }
   .projects-track { width: 100%; height: auto; flex-direction: column; }
   .project-panel { display: flex; width: 100%; height: auto; min-height: 100svh; flex-direction: column; gap: var(--project-content-gap); padding: clamp(1.5rem, 4vh, 3rem) var(--gutter) 2rem; }
-  .project-thumb { position: relative; inset: auto; order: 0; width: 100%; height: auto; aspect-ratio: 16 / 10; border: 1px solid var(--ln); }
+  .project-thumb { position: relative; inset: auto; order: 0; width: 100%; height: auto; aspect-ratio: auto; padding: var(--thumb-inset); border: 1px solid var(--ln); }
   .project-panel-copy { order: 1; width: 100%; height: auto; min-height: 0; padding: 0 0 1rem; }
   .project-panel-title { margin-top: 0.65rem; }
   .project-panel-content { flex: initial; min-height: 0; justify-content: flex-start; gap: 1.25rem; padding-top: 1.25rem; }

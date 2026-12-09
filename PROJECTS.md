@@ -5,12 +5,12 @@ Replaces the project rows. One pinned section where vertical scroll drives a hor
 ## 1. Behavior
 - The section pins; after panel 01 expands from a centered card to full size, scrolling moves a horizontal track of N panels, each `100vw x 100svh`. Pin length is one viewport of expansion plus total track travel, so scroll distance feels proportional to content. See `SCROLL.md` for the master timeline.
 - ScrollTrigger with `pin`, `scrub: 1`, `invalidateOnRefresh: true`, and function-based values so resizes recompute.
-- No snapping. Lenis drives smooth scrolling on fine pointers without reduced motion; see `SCROLL.md`.
+- Snaps to the nearest panel during horizontal travel (never during the card expand), driven through Lenis. Lenis drives smooth scrolling on fine pointers without reduced motion; see `SCROLL.md`.
 - When the last panel is reached the section unpins and the page continues vertically.
 - On entry panel 01 starts as a centered, uniform-scale card and expands to full size before horizontal travel begins. See `SCROLL.md` for the master timeline and card state.
 - Panel-internal animations use `containerAnimation` (the master timeline) so they fire as each panel enters:
   - title words: mask reveal, `yPercent 110 -> 0`
-  - thumbnail: opacity reveal inside the statically clipped frame; its image has a subtle horizontal transform parallax
+  - thumbnail: opacity reveal inside the statically clipped frame
   - details: fade and rise 24px, staggered
   Reveals play once on first entry and are not scrubbed.
 
@@ -30,22 +30,22 @@ Each panel is `100vw × 100svh`, split into two equal halves.
 | Left, below row | one-line project title, top-left aligned; all panels share `clamp(3rem, 8vw, 15rem)` with no per-title fitting |
 | Left, lower block | existing summary, optional details and highlights, stack tags and links, separated by a consistent fluid gap; bottom-align the whole block above the progress strip when its natural flow would leave excessive space below the links |
 | Left, bottom | progress strip with one numbered anchor per project, active one highlighted, thin fill line scrubbed with progress; place `Skip projects` at the right of this row |
-| Right half | full-bleed thumbnail from top to bottom, flush to the viewport's right edge; only its left edge has a `1px solid var(--ln)` hairline |
+| Right half | thumbnail area flush to the viewport's right edge; the exact-square thumbnail is inset and centered like a card, with breathing room on every side; the area keeps a `1px solid var(--ln)` divider on its left |
 
 Rules:
 - Use the existing project descriptions as the summary. Do not write new copy. Details and highlights are optional fields; if empty, the block is omitted (no filler, no lorem).
 - Keep optional content concise enough for the left half at `1366 × 768`; do not add scrolling inside a pinned panel. If the content cannot fit, shorten `details` first, then highlights.
 - No hover-only content. Everything visible must be reachable by touch and keyboard.
-- No cards, no shadows, no radius.
+- No decorative cards around the project copy; the thumbnail itself sits in a square, hairline-framed card. No shadows or radius.
 
 ## 4. Thumbnails (placeholder now, real later)
 Component `ProjectThumb`: renders the real image if `thumb` is set, otherwise a placeholder.
-- Desktop frame: `50vw × 100svh`, full-bleed and flush to the top, right and bottom viewport edges. Use only a `1px solid var(--ln)` left border; no margin or floating-box treatment. The area is fully opaque so Dither does not show through.
-- Stacked frame: full width, 16:10, above the text.
+- Desktop frame: `50vw × 100svh`, flush to the viewport edges, with `clamp(1rem, 1.5vw, 2rem)` of inset space. Center an exact `1:1` square within it, capped to the frame's inner width and height, so square images are never cropped. Give the square a `1px solid var(--ln)` frame; keep the area's left divider and opaque background.
+- Stacked frame: full width above the text, padded around the exact `1:1` square with the same restrained hairline frame.
 - Placeholder: centered mono label `THUMBNAIL / 0N`, plus a subtle pattern (diagonal hairlines or a static dither-like CSS pattern). No color, no gradients, no images.
-- Real thumbnails: WebP, 1600x1000 (16:10), grayscale via CSS filter so every thumbnail matches the monochrome system. `loading="lazy"`, `decoding="async"`, explicit width/height to avoid layout shift.
-- Current artwork is inline SVG (`src/assets/project-art/<slug>.svg`, imported raw by `ProjectArt`), so it inherits the CSS theme tokens and can be animated. Editable standalone masters and 1600×1000 WebP exports live in `public/projects_thumbnails/`.
-- Motion: opacity reveal and slight horizontal transform parallax of the artwork inside its overflow-hidden frame relative to the track (about 6% travel); cursor ring-fill on hover as with other interactive elements. On panel entry, `createArtTimeline` plays one-shot group animations marked with `data-anim` (transform and opacity only, no loops). Reduced motion, touch and stacked layouts show the final static artwork. Keep the artwork slightly oversized so parallax never exposes the frame edges. The frame clips statically; animated `clip-path` would conflict with `DESIGN.md`'s transform-and-opacity-only rule.
+- Real thumbnails: WebP, `1254×1254` (1:1), grayscale via CSS filter so every thumbnail matches the monochrome system. `loading="lazy"`, `decoding="async"`, explicit width/height to avoid layout shift.
+- Final project thumbnails are 1254×1254 WebP files in `public/projects_thumbnails/portfolio-thumbnails-v2/`; project data points to these assets directly.
+- Motion: opacity reveal inside its overflow-hidden frame; cursor ring-fill on hover as with other interactive elements. On panel entry, `createArtTimeline` plays one-shot group animations marked with `data-anim` (transform and opacity only, no loops). Reduced motion, touch and stacked layouts show the final static artwork. The frame clips statically; animated `clip-path` would conflict with `DESIGN.md`'s transform-and-opacity-only rule.
 - Replacing an artwork must need only the SVG file and its import; the optional `thumb` field remains the fallback for projects without inline art.
 
 ## 5. Data (typed, one place)
