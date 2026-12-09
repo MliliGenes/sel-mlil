@@ -22,8 +22,10 @@ type GalleryColors = {
   fg: THREE.Color;
   mu: THREE.Color;
   ln: THREE.Color;
+  inverse: THREE.Color;
   bgCss: string;
   fgCss: string;
+  inverseCss: string;
 };
 
 type FrameAsset<T extends Checkpoint> = {
@@ -47,13 +49,16 @@ function readColors(): GalleryColors {
   const fgCss = css.getPropertyValue('--fg').trim();
   const muCss = css.getPropertyValue('--mu').trim();
   const lnCss = css.getPropertyValue('--ln').trim();
+  const inverseCss = css.getPropertyValue('--inverse').trim() || fgCss;
   return {
     bg: new THREE.Color(bgCss),
     fg: new THREE.Color(fgCss),
     mu: new THREE.Color(muCss),
     ln: new THREE.Color(lnCss),
+    inverse: new THREE.Color(inverseCss),
     bgCss,
     fgCss,
+    inverseCss,
   };
 }
 
@@ -201,7 +206,11 @@ function makeReflectionMaterial(texture: THREE.CanvasTexture) {
   });
 }
 
-function makeEndGlowMaterial(uniforms: { uGlowColor: { value: THREE.Color }; uOpacity: { value: number } }) {
+function makeTerminalWallMaterial(uniforms: {
+  uBackgroundColor: { value: THREE.Color };
+  uLightColor: { value: THREE.Color };
+  uReveal: { value: number };
+}) {
   return new THREE.ShaderMaterial({
     uniforms,
     vertexShader: `
@@ -212,16 +221,19 @@ function makeEndGlowMaterial(uniforms: { uGlowColor: { value: THREE.Color }; uOp
       }
     `,
     fragmentShader: `
-      uniform vec3 uGlowColor;
-      uniform float uOpacity;
+      uniform vec3 uBackgroundColor;
+      uniform vec3 uLightColor;
+      uniform float uReveal;
       varying vec2 vUv;
       void main() {
         vec2 centered = (vUv - 0.5) * vec2(1.0, 0.78);
         float radiusSquared = dot(centered, centered);
         float core = exp(-radiusSquared * 18.0);
         float halo = exp(-radiusSquared * 5.0) * 0.2;
-        float alpha = clamp(core + halo, 0.0, 1.0) * uOpacity;
-        gl_FragColor = vec4(uGlowColor, alpha);
+        float radialLight = clamp(core + halo, 0.0, 1.0);
+        float brightness = mix(0.82, 1.0, radialLight);
+        vec3 wallColor = mix(uBackgroundColor, uLightColor, brightness);
+        gl_FragColor = vec4(wallColor, uReveal);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
@@ -231,11 +243,6 @@ function makeEndGlowMaterial(uniforms: { uGlowColor: { value: THREE.Color }; uOp
     side: THREE.DoubleSide,
     toneMapped: false,
   });
-}
-
-function endGlowColor(theme: GalleryColors) {
-  const luminance = (color: THREE.Color) => color.r * 0.2126 + color.g * 0.7152 + color.b * 0.0722;
-  return theme.bg.clone().lerp(theme.fg, luminance(theme.bg) < luminance(theme.fg) ? 0.2 : 0.01);
 }
 
 function ditherIsPaused() {
@@ -397,8 +404,9 @@ export default function CheckpointHall<T extends Checkpoint>({ stageRef, progres
       try {
       let theme = readColors();
       const scene = new THREE.Scene();
-      scene.background = theme.bg.clone();
-      const length = stationCenter(orderedFrames.length - 1) + galleryLayout.walkOutDistance + galleryLayout.endRunUnits + 4;
+      const sceneBackground = theme.bg.clone();
+      scene.background = sceneBackground;
+      const length = stationCenter(orderedFrames.length - 1) + galleryLayout.terminalWallDistance;
       scene.fog = new THREE.Fog(theme.bg, 12, length + 8);
       const camera = new THREE.PerspectiveCamera(50, 1, 0.05, length + 20);
       camera.position.set(galleryLayout.hallWidth / 2, eyeHeight, 1);
@@ -434,12 +442,13 @@ export default function CheckpointHall<T extends Checkpoint>({ stageRef, progres
       const trimColor = theme.bg.clone().lerp(theme.fg, 0.14);
       const trimMaterial = new THREE.MeshStandardMaterial({ color: trimColor, emissive: trimColor.clone(), emissiveIntensity: 0.08, roughness: 0.85 });
       materials.add(trimMaterial);
-      const endGlowUniforms = {
-        uGlowColor: { value: endGlowColor(theme) },
-        uOpacity: { value: 0 },
+      const terminalWallUniforms = {
+        uBackgroundColor: { value: theme.bg.clone() },
+        uLightColor: { value: theme.inverse.clone() },
+        uReveal: { value: 0 },
       };
-      const endGlowMaterial = makeEndGlowMaterial(endGlowUniforms);
-      materials.add(endGlowMaterial);
+      const terminalWallMaterial = makeTerminalWallMaterial(terminalWallUniforms);
+      materials.add(terminalWallMaterial);
 
       const addMesh = (geometry: THREE.BufferGeometry, material: THREE.Material, x: number, y: number, z: number) => {
         geometries.add(geometry);
@@ -464,14 +473,14 @@ export default function CheckpointHall<T extends Checkpoint>({ stageRef, progres
       addWallTrim(0.012, worldWallHeight - 0.08, 0.06);
       addWallTrim(galleryLayout.hallWidth - 0.012, worldWallHeight - 0.08, 0.06);
 
-      const endGlow = addMesh(
-        new THREE.PlaneGeometry(galleryLayout.hallWidth * 0.96, worldWallHeight * 0.92),
-        endGlowMaterial,
+      const terminalWall = addMesh(
+        new THREE.PlaneGeometry(galleryLayout.hallWidth + 0.1, worldWallHeight + 0.1),
+        terminalWallMaterial,
         galleryLayout.hallWidth / 2,
         worldWallHeight / 2,
-        stationCenter(orderedFrames.length - 1) + 6.75,
+        stationCenter(orderedFrames.length - 1) + galleryLayout.terminalWallDistance,
       );
-      endGlow.rotation.y = Math.PI;
+      terminalWall.rotation.y = Math.PI;
 
       for (const frame of orderedFrames) {
         const canvas = document.createElement('canvas');
@@ -556,23 +565,26 @@ export default function CheckpointHall<T extends Checkpoint>({ stageRef, progres
         const angle = pose.yaw + mouseYaw;
         camera.position.set(pose.x, eyeHeight, pose.z);
         camera.rotation.set(0, Math.PI + angle, 0);
-        endGlowUniforms.uOpacity.value = 0.78 * pose.endProgress;
+        const atmosphereLight = pose.endProgress * 0.72;
+        sceneBackground.copy(theme.bg).lerp(theme.inverse, atmosphereLight);
+        scene.fog?.color.copy(sceneBackground);
+        terminalWallUniforms.uReveal.value = pose.endProgress;
         if (postTarget && postScene && postCamera && postMaterial) {
           webgl.setRenderTarget(postTarget);
           webgl.render(scene, camera);
           webgl.setRenderTarget(null);
           const size = webgl.getDrawingBufferSize(new THREE.Vector2());
           postMaterial.uniforms.uResolution.value = size;
-          postMaterial.uniforms.uBackground.value = theme.bg;
+          postMaterial.uniforms.uBackground.value = sceneBackground;
           postMaterial.uniforms.uForeground.value = theme.fg;
           webgl.render(postScene, postCamera);
         } else {
           webgl.render(scene, camera);
         }
-        webgl.domElement.style.opacity = String(pose.opacity);
         if (!hasDrawnFrame) {
           hasDrawnFrame = true;
-          if (pose.opacity <= 0 || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          webgl.domElement.style.opacity = '1';
+          if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
             webgl.domElement.style.transition = 'none';
           } else {
             webgl.domElement.addEventListener('transitionend', event => {
@@ -600,14 +612,14 @@ export default function CheckpointHall<T extends Checkpoint>({ stageRef, progres
       resizeObserver.observe(container);
       resize();
 
-      let currentThemeKey = `${theme.bgCss}|${theme.fgCss}|${theme.mu.getStyle()}|${theme.ln.getStyle()}`;
+      let currentThemeKey = `${theme.bgCss}|${theme.fgCss}|${theme.mu.getStyle()}|${theme.ln.getStyle()}|${theme.inverseCss}`;
       const updateTheme = () => {
         const next = readColors();
-        const nextKey = `${next.bgCss}|${next.fgCss}|${next.mu.getStyle()}|${next.ln.getStyle()}`;
+        const nextKey = `${next.bgCss}|${next.fgCss}|${next.mu.getStyle()}|${next.ln.getStyle()}|${next.inverseCss}`;
         if (nextKey === currentThemeKey) return;
         currentThemeKey = nextKey;
         theme = next;
-        scene.background = next.bg.clone();
+        sceneBackground.copy(next.bg);
         scene.fog?.color.copy(next.bg);
         ambientLight.color.copy(next.fg);
         wallTextureCanvas.width = 512;
@@ -621,14 +633,15 @@ export default function CheckpointHall<T extends Checkpoint>({ stageRef, progres
         const nextTrim = next.bg.clone().lerp(next.fg, 0.14);
         trimMaterial.color.copy(nextTrim);
         trimMaterial.emissive.copy(nextTrim);
-        endGlowUniforms.uGlowColor.value.copy(endGlowColor(next));
+        terminalWallUniforms.uBackgroundColor.value.copy(next.bg);
+        terminalWallUniforms.uLightColor.value.copy(next.inverse);
         frameAssets.forEach(asset => {
           drawFrame(asset.canvas, asset.frame, next);
           asset.texture.needsUpdate = true;
           if (asset.reflectionMaterial) asset.reflectionMaterial.uniforms.map.value = asset.texture;
         });
         if (postMaterial) {
-          postMaterial.uniforms.uBackground.value = next.bg;
+          postMaterial.uniforms.uBackground.value = sceneBackground;
           postMaterial.uniforms.uForeground.value = next.fg;
         }
         dirty = true;

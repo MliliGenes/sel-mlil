@@ -16,7 +16,7 @@ The checkpoints section is a pinned first-person grayscale Three.js gallery. `GA
 - The year shown on each station's wall is the entry's start year.
 
 ## 3. Hall geometry (`GALLERY.md` §2)
-- Replace the former one-cell corridor and alcove map with one straight hall, about 4 units wide and 3 units high, with stations about 10 units apart and alternating frames (first left); the far end remains open for the fade into the page.
+- Replace the former one-cell corridor and alcove map with one straight hall, about 4 units wide and 3 units high, with stations about 10 units apart and alternating frames (first left); finish with the bright terminal wall and light transition defined in `GALLERY.md`.
 - Each station holds at its existing Z anchor. Preserve the exact station ordering, Z-pattern content layout, and walk/turn/hold/push-in/turn-back/end-run timing in `GALLERY.md`; the renderer must not derive a second station order or alter the scroll zones.
 - The hall is decorative and `aria-hidden`; all checkpoint content remains in the real chronological ordered list.
 
@@ -27,7 +27,7 @@ The checkpoints section is a pinned first-person grayscale Three.js gallery. `GA
 - Frame texture creation, lighting, wall finish and grayscale contrast are specified in `GALLERY.md` §3. Do not reintroduce the raycaster, ray-step/shading code or UV helpers.
 
 ## 5. Scroll mapping (superseded by `GALLERY.md` §§4–5)
-The former dwell/travel mapping and 70vh station distance are superseded. Use the gallery camera phases, `--station-scroll` length, open-end fade run, zone timing and hold-centered anchors in `GALLERY.md`.
+The former dwell/travel mapping and 70vh station distance are superseded. Use the gallery camera phases, `--station-scroll` length, terminal-light run, zone timing and hold-centered anchors in `GALLERY.md`.
 
 ## 6. Z-pattern stations (DOM)
 - Desktop pinned mode uses a 12-column grid over the canvas. Every station keeps the same four zones; only the corridor alcove varies. Keep text out of the central corridor, and do not draw diagonal/Z guide lines.

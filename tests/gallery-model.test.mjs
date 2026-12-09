@@ -50,7 +50,7 @@ test('left and right station holds turn 90 degrees toward the matching frame', (
   assert.equal(right.yaw, Math.PI / 2);
 });
 
-test('camera walks, pushes in, turns back, and shares open-end glow/fade progress', () => {
+test('camera walks, pushes in, turns back, and arrives before the terminal wall', () => {
   const start = cameraPoseAtProgress(0, frames);
   const walk = cameraPoseAtProgress(0.15, frames);
   const turn = cameraPoseAtProgress(0.375, frames);
@@ -60,7 +60,7 @@ test('camera walks, pushes in, turns back, and shares open-end glow/fade progres
   const endStart = cameraPoseAtProgress(frames.length, frames);
   const endQuarter = cameraPoseAtProgress(frames.length + galleryLayout.endRunUnits * 0.25, frames);
   const endMiddle = cameraPoseAtProgress(frames.length + galleryLayout.endRunUnits / 2, frames);
-  const openEnd = cameraPoseAtProgress(frames.length + galleryLayout.endRunUnits, frames);
+  const finalPose = cameraPoseAtProgress(frames.length + galleryLayout.endRunUnits, frames);
 
   assert.deepEqual([start.x, start.z, start.yaw], [2, 1, 0]);
   assert.ok(walk.z > start.z && walk.x > start.x);
@@ -73,12 +73,17 @@ test('camera walks, pushes in, turns back, and shares open-end glow/fade progres
   assert.equal(walkOut.yaw, 0);
   assert.ok(walkOut.z > stationCenter(0));
   assert.equal(endStart.endProgress, 0);
+  assert.equal(endStart.z, stationCenter(frames.length - 1) + galleryLayout.walkOutDistance);
   assert.equal(endQuarter.endProgress, 0.25);
-  assert.equal(endQuarter.opacity, 0.75);
   assert.equal(endMiddle.endProgress, 0.5);
-  assert.equal(endMiddle.opacity, 0.5);
-  assert.equal(openEnd.inEndRun, true);
-  assert.equal(openEnd.endProgress, 1);
-  assert.equal(openEnd.opacity, 0);
-  assert.ok(openEnd.z > stationCenter(frames.length - 1));
+  assert.equal(finalPose.inEndRun, true);
+  assert.equal(finalPose.endProgress, 1);
+  assert.equal(
+    finalPose.z,
+    stationCenter(frames.length - 1) + galleryLayout.terminalWallDistance - galleryLayout.endWallClearance,
+  );
+  assert.equal(
+    galleryLayout.terminalWallDistance - (finalPose.z - stationCenter(frames.length - 1)),
+    galleryLayout.endWallClearance,
+  );
 });

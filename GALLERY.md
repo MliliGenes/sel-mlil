@@ -7,23 +7,23 @@ The checkpoints stage keeps its pin, gating, fallback, anchors, DOM cards, HUD, 
 - Typographic frames only: a large start year and small station number. No project images or new copy.
 - The chronologically sorted `stations` list is the only source for frame id/side, DOM card, HUD marker, camera stop, anchor and active index. They all follow the same scrubbed progress value.
 - Keep the Z layout unchanged. The date range remains in the top-right DOM zone; the frame shows only its start year.
-- Default pacing remains about 100vh per station (`--station-scroll`), plus the existing 0.25-station open-end fade run.
+- Default pacing remains about 100vh per station (`--station-scroll`), plus the existing 0.25-station terminal-light run.
 
 ## 2. Hall geometry
 - Build the scene imperatively in the lazy-loaded Three.js component; no React Three Fiber, drei, troika or postprocessing dependency.
 - Hall width is about 4 world units, wall height about 3, and length is derived from N chronological stations. Place station centers 10 units apart, starting around Z=7; first frame is on the left and subsequent sides alternate.
-- Add floor, ceiling, two uninterrupted long walls, low baseboards and narrow ceiling trim. Keep plain surfaces dim and use a subtle procedural hairline finish. Leave the far end open: do not add an opaque end wall or door. Place a translucent grayscale radial-gradient plane near the far end; derive its color from `--bg` / `--fg` and reveal it with the shared end-run progress. The walls, floor and ceiling continue beyond the camera endpoint into fog while the canvas quickly fades back to the page and grain during that same run. No bloom, extra renderer or WebGL context.
+- Add floor, ceiling, two uninterrupted long walls, low baseboards and narrow ceiling trim. Keep plain surfaces dim and use a subtle procedural hairline finish. Close the far end with one full-width terminal wall at `stationCenter(last) + 6.75` world units, facing back down the hall. Use the existing end-run progress to reveal a bright white center that grades softly toward the wall edges; derive white from the `--inverse` token and blend edge pixels from `--bg`. Keep the wall unlit so it remains bright without bloom, and do not add another renderer or WebGL context.
 - Frames are real panels about 2.4 units wide by 1.4 high, centered at eye height (Y≈1.5), mounted on the alternating walls. Their Z centers are station centers, so left and right panels never face one another at a stop. Add thin physical trim geometry around each panel.
 - Each panel faces into the hall: orient the left panel toward +X and right panel toward −X, with the same unmirrored local texture orientation on both walls. A single plane and one continuous UV set per station provide the whole panel; no cell seams or texture flips are involved.
 
 ## 3. Frames, materials and light
 - Create one 2048×1024 canvas per station. Fill with `--bg`, draw a restrained inset border and inner rule, render the large centered start year in the loaded Archivo display font near `--fg`, and place the mono station number in the upper-left. Do not add other text.
 - Use `CanvasTexture` with mipmaps, `SRGBColorSpace`, clamp-to-edge wrapping and anisotropy requested at 8 or higher. Regenerate all frame canvases after `document.fonts.ready` / font loading and when CSS theme tokens change. The canvas is opaque and frame colors remain crisp and exempt from fog.
-- Read `--bg`, `--fg`, `--mu` and `--ln` from computed CSS tokens for both themes. No hard-coded scene colors. Use a low ambient fill, a no-shadow spotlight aimed at each frame, and fog toward `--bg`. The lit year is the brightest object; unframed walls stay low-contrast enough for the overlaid DOM copy.
+- Read `--bg`, `--fg`, `--mu`, `--ln` and `--inverse` from computed CSS tokens for both themes. No hard-coded scene colors. Use a low ambient fill, a no-shadow spotlight aimed at each frame, and fog toward `--bg`. The lit year is the brightest object before the end run; unframed walls stay low-contrast enough for the overlaid DOM copy.
 - The wall finish is a small procedural grayscale texture; the floor, ceiling and trims remain plain and quiet. Keep the existing radial vignette over the canvas and below the DOM/HUD.
 
 ## 4. Camera and scroll mapping
-One ScrollTrigger pin, `scrub: 1`, length = N × `--station-scroll` (default 100vh) plus a 0.25-station-scroll open-end fade run. The shared pure mapping in `src/lib/gallery-model.ts` converts the existing progress units to world-space camera positions. DOM zones, HUD, progress, anchors and renderer continue to share that same progress; do not derive station state from raw scroll separately.
+One ScrollTrigger pin, `scrub: 1`, length = N × `--station-scroll` (default 100vh) plus a 0.25-station-scroll terminal-light run. The shared pure mapping in `src/lib/gallery-model.ts` converts the existing progress units to world-space camera positions. DOM zones, HUD, progress, anchors and renderer continue to share that same progress; do not derive station state from raw scroll separately.
 
 | Range within a station | Camera |
 |---|---|
@@ -34,7 +34,7 @@ One ScrollTrigger pin, `scrub: 1`, length = N × `--station-scroll` (default 100
 | 85–100% | Walk toward the next stop |
 
 - Position is still during the turns; only the small push moves the camera in the hold. Yaw is zero while walking.
-- The open-end run is 0.25 station units: move forward, reveal the soft end glow and fade the hall canvas to zero together. Scrolling backward reverses both; the page's grain remains above the hall.
+- The terminal-light run is 0.25 station units: move forward toward the wall, reveal its white center, and shift the surrounding fog/background toward `--inverse`. End two world units before the wall with the hall canvas still visible; continued scrolling releases the pin, while reverse scrolling unwinds the light.
 - Use `PerspectiveCamera`, FOV about 50 degrees, and a smooth mouse yaw of at most 4 degrees. No snapping or overshoot; reverse scroll exactly reverses the mapping.
 - Anchors land at 57.5% of the station, the middle of the hold where the complete Z is visible.
 
@@ -48,7 +48,7 @@ One ScrollTrigger pin, `scrub: 1`, length = N × `--station-scroll` (default 100
 The four zones keep their existing side-reveal recipe and positions from `CHECKPOINTS.md` / `MOTION.md`: title 30–42%, dates 36–48%, description 42–56%, actions 50–64%. The final zone settles by 57.5% so hold-centered anchors expose the complete Z; exits run in reverse order during 70–85%. Inactive zones stay in the DOM at opacity 0 and with pointer events disabled.
 
 ## 7. Acceptance and review
-- At every station, the correctly oriented frame faces the camera; text reads normally on both walls, with no seams by construction. Check dark/light themes and regenerate after fonts load.
+- At every station, the correctly oriented frame faces the camera; text reads normally on both walls, with no seams by construction. At the end-run endpoint, the terminal wall is the final view, bright in both themes, with no gap around the hall. Check dark/light themes and regenerate after fonts load.
 - The year remains crisp at 2560px output. Record the hall chunk gzip size, total-bundle delta, estimated texture memory, render milliseconds at 1920 and 2560, WebGL contexts during the hall, and Dither/hall render coexistence.
 - Confirm no continuous idle render loop, no jank on a mid-range laptop, reduced-motion/touch stacked fallback, and a plain-list fallback after context loss.
 
