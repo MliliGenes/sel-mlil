@@ -52,9 +52,9 @@ export function useSideReveal(root: RefObject<HTMLDivElement | null>, enabled: b
         const stagger = Number.parseFloat(revealRoot.dataset.sideStagger ?? token('--side-stagger', '0.08')) || 0;
         const ease = revealRoot.dataset.sideEase ?? 'power2.out';
         animatedTargets.push(...targets);
-        if (revealRoot.hasAttribute('data-side-hide-until-enter')) {
-          gsap.set(revealRoot, { x: enterX(), y: enterY, scale: enterScale, opacity: enterOpacity, transformOrigin: origin });
-        }
+        const hideUntilEnter = revealRoot.hasAttribute('data-side-hide-until-enter');
+        const setEnterState = () => gsap.set(targets, { x: enterX(), y: enterY, scale: enterScale, opacity: enterOpacity, transformOrigin: origin });
+        if (hideUntilEnter) setEnterState();
         const enter = gsap.fromTo(targets, {
           x: enterX,
           y: () => enterY,
@@ -75,6 +75,9 @@ export function useSideReveal(root: RefObject<HTMLDivElement | null>, enabled: b
             end,
             scrub: 1,
             invalidateOnRefresh: true,
+            onRefresh: self => {
+              if (hideUntilEnter && self.progress === 0) setEnterState();
+            },
             onEnter: () => gsap.set(targets, { willChange: 'transform, opacity' }),
             onEnterBack: () => gsap.set(targets, { willChange: 'transform, opacity' }),
             onLeave: () => gsap.set(targets, { clearProps: 'willChange' }),

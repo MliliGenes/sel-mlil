@@ -28,7 +28,7 @@ export default function Statement() {
       </p>
       <div className="bio-grid">
         {[profile.bio.slice(0, 3), profile.bio.slice(3)].map((column, columnIndex) => (
-          <div className="bio-column" key={columnIndex} data-side-reveal={columnIndex === 0 ? 'left' : 'right'} data-side-targets="p" data-side-stagger="0.08">
+          <div className="bio-column" key={columnIndex} data-side-reveal={columnIndex === 0 ? 'left' : 'right'} data-side-targets="p" data-side-stagger="0.08" data-side-hide-until-enter>
             {column.map(paragraph => {
               const index = profile.bio.indexOf(paragraph);
               return <p className="bio-copy" key={paragraph}>{withLink(paragraph, bioLinks.get(index))}</p>;

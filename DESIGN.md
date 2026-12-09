@@ -17,6 +17,8 @@ Type-led, scroll-driven, monochrome. Keep the v1 voice ("works exactly as descri
 | `--fg` | `#f2f2f0` | `#0a0a0a` | headings, active text |
 | `--mu` | `#8a8a86` | `#6b6b67` | body secondary, labels |
 | `--ln` | `#222222` | `#d6d6d2` | hairlines |
+| `--inverse` | `#ffffff` | `#ffffff` | terminal light and Closing surface |
+| `--on-inverse` | `--bg` | `--fg` | text on the inverse surface |
 | `--loader-bg` | `#0a0a0a` | `#0a0a0a` | fixed preloader |
 | `--loader-fg` | `#f2f2f0` | `#f2f2f0` | fixed preloader text |
 

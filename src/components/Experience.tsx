@@ -111,6 +111,8 @@ export default function Experience({ assetsReady }: { assetsReady: boolean }) {
     const section = root.current; const pinStage = stage.current; const progressFill = fill.current;
     if (!section || !pinStage || !progressFill || !assetsReady || !usePinned || !lenis) return;
     let trigger: ScrollTrigger | undefined;
+    const terminalWash = pinStage.querySelector<HTMLElement>('.checkpoint-terminal-wash');
+    const progressNav = pinStage.querySelector<HTMLElement>('.checkpoint-progress');
     const cards = Array.from(pinStage.querySelectorAll<HTMLElement>('.checkpoint-card'));
     const zonesByCard = cards.map(card => Array.from(card.querySelectorAll<HTMLElement>('.checkpoint-zone')));
     const markers = Array.from(pinStage.querySelectorAll<HTMLAnchorElement>('[data-checkpoint-marker]'));
@@ -179,8 +181,13 @@ export default function Experience({ assetsReady }: { assetsReady: boolean }) {
     const syncStations = (position: number) => {
       const totalUnits = orderedStations.length + endRunUnits;
       const bounded = Math.max(0, Math.min(totalUnits, position));
+      const endProgress = clamp((bounded - orderedStations.length) / endRunUnits);
+      const washProgress = clamp((endProgress - 0.15) / 0.85);
+      const washOpacity = washProgress * washProgress;
       const activeIndex = stationIndexAtProgress(bounded, orderedStations.length);
       const local = bounded - activeIndex;
+      if (terminalWash) gsap.set(terminalWash, { opacity: washOpacity });
+      if (progressNav) progressNav.inert = washOpacity >= 0.99;
       if (activeIndex !== activeRef.current) { activeRef.current = activeIndex; setActive(activeIndex); }
       if (activeIndex !== lastMarkerIndex) {
         markers[lastMarkerIndex]?.removeAttribute('aria-current');
@@ -261,7 +268,7 @@ export default function Experience({ assetsReady }: { assetsReady: boolean }) {
       } });
       timeline.to(progress, { current: orderedStations.length + endRunUnits, duration: orderedStations.length + endRunUnits, onUpdate: () => syncStations(progress.current) }, 0);
       trigger = timeline.scrollTrigger;
-      return () => { timeline.kill(); trigger = undefined; zonesByCard.flat().forEach(zone => gsap.set(zone, { clearProps: 'opacity,transform,pointerEvents,transformOrigin' })); const dither = document.querySelector<HTMLElement>('.ambient-layer'); if (dither) gsap.set(dither, { clearProps: 'opacity' }); };
+      return () => { timeline.kill(); trigger = undefined; zonesByCard.flat().forEach(zone => gsap.set(zone, { clearProps: 'opacity,transform,pointerEvents,transformOrigin' })); if (terminalWash) gsap.set(terminalWash, { clearProps: 'opacity' }); if (progressNav) progressNav.inert = false; const dither = document.querySelector<HTMLElement>('.ambient-layer'); if (dither) gsap.set(dither, { clearProps: 'opacity' }); };
     }, section);
 
     const loadHash = () => {
@@ -299,6 +306,7 @@ export default function Experience({ assetsReady }: { assetsReady: boolean }) {
           </Suspense>
         </HallChunkBoundary>}
         <div className="checkpoint-vignette" aria-hidden="true" />
+        <div className="checkpoint-terminal-wash" aria-hidden="true" />
         <a className="label skip-checkpoints" href="#closing">Skip checkpoints ↓</a>
         {renderCards(true)}
         <nav className="checkpoint-progress label" aria-label="Checkpoint stations">
@@ -308,6 +316,5 @@ export default function Experience({ assetsReady }: { assetsReady: boolean }) {
       </div>
       </> : renderCards(false)}
     </section>
-    {usePinned && <div className="checkpoint-departure" aria-hidden="true" />}
   </>;
 }

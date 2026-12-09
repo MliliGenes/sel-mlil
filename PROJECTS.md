@@ -19,7 +19,7 @@ Replaces the project rows. One of two pinned sections where vertical scroll driv
 - Clicking an anchor scrolls to that panel's position inside the pinned range using Lenis `scrollTo` and a computed pixel offset from the ScrollTrigger positions. Panel 01 targets the `expanded` label; never use `scrollIntoView` on the horizontal track. See `SCROLL.md`.
 - Explicit project navigation writes its destination hash with `history.replaceState`; ordinary scrolling only changes the active marker, not the URL. Loading with a project hash scrolls to that panel once after assets and pin geometry are ready.
 - Keyboard: when focus lands on an element inside an off-screen panel, scroll to that panel first (`focusin` handler). Tab order follows DOM order.
-- Provide a visible "Skip projects" link that jumps past the pinned section.
+- In pinned mode, provide a visible "Skip projects" link that jumps past the section. Stacked layouts omit the pinned progress/skip controls and continue with normal vertical scrolling.
 
 ## 3. Panel anatomy (desktop)
 Each panel is `100vw × 100svh`, split into two equal halves.
@@ -66,7 +66,7 @@ Real repo URLs must be used for links (no placeholder links to the profile page)
 
 ## 6. Responsive and reduced motion
 - Pin and horizontal movement only when `(min-width: 768px) and (pointer: fine)` and no `prefers-reduced-motion` (use `ScrollTrigger.matchMedia` / `gsap.matchMedia`).
-- Otherwise the same panels stack vertically, each `min-height: 100svh`, thumbnail above text, reveals disabled or instant. Anchors still work via normal scrolling.
+- Otherwise the same panels stack vertically, each `min-height: 100svh`, thumbnail above text, reveals disabled or instant. Hide the pinned progress markers and skip link; anchors still work via normal scrolling.
 - Tablets and touch devices get the stacked layout; no horizontal scroll hijacking on touch.
 
 ## 7. Performance

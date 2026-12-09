@@ -27,7 +27,7 @@ All effects here exist only under the same `gsap.matchMedia` condition as the ca
 
 ## 3. About
 - **Statement:** scales from `--enter-scale` to 1 as the section enters, `transform-origin: left center`, no x offset. The existing word-by-word opacity scrub stays unchanged. No exit.
-- **Bio columns:** the left column enters from the left, the right column from the right (each with the recipe above), converging into their normal positions. Paragraphs within a column stagger by about 0.08. No exit (long copy).
+- **Bio columns:** the left column enters from the left, the right column from the right (each with the recipe above), converging into their normal positions. Keep paragraphs hidden in their enter state until the reveal starts, then stagger them by about 0.08. No exit (long copy).
 - Check that nothing overlaps the statement during the enter; if it does, shorten `--enter-x` for this section.
 
 ## 4. Marquee (small extra)
@@ -43,6 +43,7 @@ Superseded by `CHECKPOINTS.md` and `GALLERY.md`: the two-sided timeline is repla
 
 ## 7. Implementation notes
 - Use ScrollTrigger positions with function-based values and `invalidateOnRefresh: true`; call `ScrollTrigger.refresh()` after fonts load.
+- For `data-side-hide-until-enter`, apply the initial transform and opacity to the animated targets (not just their reveal root); restore that state on refresh only while the trigger is still before its start.
 - Lenis drives the scroll, so scrubs follow it automatically; verify there is no extra lag on direction changes.
 - `will-change: transform` only on elements currently animating, not site-wide.
 - Only projects and checkpoints may pin; checkpoints follow `CHECKPOINTS.md`.

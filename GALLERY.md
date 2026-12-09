@@ -34,7 +34,7 @@ One ScrollTrigger pin, `scrub: 1`, length = N × `--station-scroll` (default 100
 | 85–100% | Walk toward the next stop |
 
 - Position is still during the turns; only the small push moves the camera in the hold. Yaw is zero while walking.
-- The terminal-light run is 0.25 station units: move forward toward the wall, reveal its white center, and shift the surrounding fog/background toward `--inverse`. End two world units before the wall with the hall canvas still visible; continued scrolling releases the pin, while reverse scrolling unwinds the light.
+- The terminal-light run is 0.25 station units: move forward toward the wall, reveal its white center, and shift the surrounding fog/background toward `--inverse`. End two world units before the wall; the DOM exit wash in `CHECKPOINTS.md` resolves the final view to solid white as the pin releases. Reverse scrolling unwinds the camera and light.
 - Use `PerspectiveCamera`, FOV about 50 degrees, and a smooth mouse yaw of at most 4 degrees. No snapping or overshoot; reverse scroll exactly reverses the mapping.
 - Anchors land at 57.5% of the station, the middle of the hold where the complete Z is visible.
 
