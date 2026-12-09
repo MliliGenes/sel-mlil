@@ -26,10 +26,10 @@ Each panel is `100vw × 100svh`, split into two equal halves.
 
 | Zone | Content |
 |---|---|
-| Left, top row | mono index `0N / 07` and mono repo path together on one line |
+| Left, top row | mono index `0N / NN` and mono repo path together on one line; the total is derived from the project list |
 | Left, below row | one-line project title, top-left aligned; all panels share `clamp(3rem, 8vw, 15rem)` with no per-title fitting |
 | Left, lower block | existing summary, optional details and highlights, stack tags and links, separated by a consistent fluid gap; bottom-align the whole block above the progress strip when its natural flow would leave excessive space below the links |
-| Left, bottom | progress strip with index markers `01..07` as anchors, active one highlighted, thin fill line scrubbed with progress; place `Skip projects` at the right of this row |
+| Left, bottom | progress strip with one numbered anchor per project, active one highlighted, thin fill line scrubbed with progress; place `Skip projects` at the right of this row |
 | Right half | full-bleed thumbnail from top to bottom, flush to the viewport's right edge; only its left edge has a `1px solid var(--ln)` hairline |
 
 Rules:

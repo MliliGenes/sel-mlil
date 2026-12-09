@@ -27,4 +27,18 @@ export const projects: Project[] = [
   project('lib-arena', 'lib-arena', 'A memory allocation library in C built around the arena allocator pattern. Manages memory through region-based allocation, reducing fragmentation and enabling bulk frees, designed as part of the Trp ecosystem.', 'https://github.com/MliliGenes/lib-arena', ['C', 'Makefile', 'Memory Management', 'Arena'], 'https://lib-arena.vercel.app/'),
   project('trpjson', 'TrpJSON', 'A JSON parser written in C++98 using a single-pass recursive descent algorithm. Built on a polymorphic value model with a custom RAII smart pointer for memory safety.', 'https://github.com/MliliGenes/TrpJSON', ['C++98', 'JSON', 'Parser', 'Memory Management'], 'https://trp-json.vercel.app/'),
   project('trpschema', 'TrpSchema', 'A JSON schema validation library built on top of TrpJSON. Exposes a Zod-like fluent API in C++98, performing AST-based validation with structured error reporting and full RAII memory management.', 'https://github.com/MliliGenes/TrpSchema', ['C++98', 'JSON', 'Schema', 'Validation'], 'https://trp-schema.vercel.app'),
+  {
+    ...project(
+      'nook',
+      'Nook',
+      'Nook is a community platform that gives students a welcoming place to share what they are thinking and building, connect with one another, and learn through friendly competition. Its feed brings together thoughts, code snippets, images, and videos; direct messages, group spaces with channels, and Code Arena support conversation, collaboration, and 1v1 or 2v2 coding matches.',
+      'https://github.com/MliliGenes/ft-transcendence',
+      ['Next.js', 'NestJS', 'PostgreSQL', 'Socket.IO', 'RabbitMQ', 'Docker Compose'],
+    ),
+    highlights: [
+      'Product Owner and Technical Lead; built the User service and shared Next.js client foundation.',
+      'Implemented authentication and social flows, group/channel and attachment APIs, profile sync, and the Feed backend/UI.',
+      'Implemented Nginx and monitoring infrastructure with guidance from elakhfif.',
+    ],
+  },
 ];
