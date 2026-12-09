@@ -82,6 +82,11 @@ export function stationIndexAtProgress(progress: number, stationCount: number) {
   return Math.max(0, Math.min(stationCount - 1, Math.floor(progress)));
 }
 
+/** Treat an uninitialized previous value as a change so the first pose renders. */
+export function hasProgressChanged(current: number, previous: number, epsilon = 0.0001) {
+  return Number.isFinite(current) && (!Number.isFinite(previous) || Math.abs(current - previous) > epsilon);
+}
+
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 const lerp = (from: number, to: number, progress: number) => from + (to - from) * progress;
 const easePower2InOut = (value: number) => value < 0.5 ? 2 * value * value : 1 - Math.pow(-2 * value + 2, 2) / 2;

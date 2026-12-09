@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { checkpoints } from '../src/data/checkpoints.ts';
-import { buildFrames, buildStations, cameraPoseAtProgress, galleryLayout, stationCenter, stationIndexAtProgress } from '../src/lib/gallery-model.ts';
+import { buildFrames, buildStations, cameraPoseAtProgress, galleryLayout, hasProgressChanged, stationCenter, stationIndexAtProgress } from '../src/lib/gallery-model.ts';
 
 const stations = buildStations(checkpoints);
 const frames = buildFrames(stations);
@@ -26,6 +26,14 @@ test('station sorting is chronological and stable for matching start dates', () 
     { id: 3, dateRange: '2022', title: 'Second' },
   ];
   assert.deepEqual(buildStations(tied).map(station => station.id), [2, 1, 3]);
+});
+
+test('scroll progress requests the initial pose and each meaningful change', () => {
+  assert.equal(hasProgressChanged(0, Number.NaN), true);
+  assert.equal(hasProgressChanged(0, 0), false);
+  assert.equal(hasProgressChanged(0.01, 0), true);
+  assert.equal(hasProgressChanged(0.00005, 0), false);
+  assert.equal(hasProgressChanged(Number.NaN, 0), false);
 });
 
 test('left and right station holds turn 90 degrees toward the matching frame', () => {

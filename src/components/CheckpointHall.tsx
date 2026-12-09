@@ -2,7 +2,7 @@ import { useEffect, useRef, type MutableRefObject } from 'react';
 import * as THREE from 'three';
 import { gsap } from '../lib/motion';
 import type { Checkpoint } from '../data/checkpoints';
-import { cameraPoseAtProgress, galleryLayout, stationCenter, type GalleryFrame } from '../lib/gallery-model';
+import { cameraPoseAtProgress, galleryLayout, hasProgressChanged, stationCenter, type GalleryFrame } from '../lib/gallery-model';
 
 const worldWallHeight = 3;
 const frameWidth = 2.4;
@@ -599,7 +599,7 @@ export default function CheckpointHall<T extends Checkpoint>({ stageRef, progres
           mouseYaw = nextYaw;
           dirty = true;
         }
-        if (Math.abs(progressRef.current - lastProgress) > 0.0001) {
+        if (hasProgressChanged(progressRef.current, lastProgress)) {
           lastProgress = progressRef.current;
           dirty = true;
         }
