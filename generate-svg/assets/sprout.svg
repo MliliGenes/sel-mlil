@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-labelledby="sprout-title">
+  <title id="sprout-title">Two-leaf sprout</title>
+  <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 21v-7C12 7 16 4 21 3c0 6-3 11-9 11Z"/>
+    <path d="M12 17C6 17 3 13 3 8c5 0 9 3 9 9Z"/>
+  </g>
+</svg>

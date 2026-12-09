@@ -44,8 +44,9 @@ Component `ProjectThumb`: renders the real image if `thumb` is set, otherwise a 
 - Stacked frame: full width, 16:10, above the text.
 - Placeholder: centered mono label `THUMBNAIL / 0N`, plus a subtle pattern (diagonal hairlines or a static dither-like CSS pattern). No color, no gradients, no images.
 - Real thumbnails: WebP, 1600x1000 (16:10), grayscale via CSS filter so every thumbnail matches the monochrome system. `loading="lazy"`, `decoding="async"`, explicit width/height to avoid layout shift.
-- Motion: opacity reveal and slight horizontal transform parallax of the image inside its overflow-hidden frame relative to the track (about 6% travel); cursor ring-fill on hover as with other interactive elements. Keep the image slightly oversized so parallax never exposes the frame edges. The frame clips statically; animated `clip-path` would conflict with `DESIGN.md`'s transform-and-opacity-only rule.
-- Replacing a placeholder must need only a file in `public/` and one field in the data.
+- Current artwork is inline SVG (`src/assets/project-art/<slug>.svg`, imported raw by `ProjectArt`), so it inherits the CSS theme tokens and can be animated. Editable standalone masters and 1600×1000 WebP exports live in `public/projects_thumbnails/`.
+- Motion: opacity reveal and slight horizontal transform parallax of the artwork inside its overflow-hidden frame relative to the track (about 6% travel); cursor ring-fill on hover as with other interactive elements. On panel entry, `createArtTimeline` plays one-shot group animations marked with `data-anim` (transform and opacity only, no loops). Reduced motion, touch and stacked layouts show the final static artwork. Keep the artwork slightly oversized so parallax never exposes the frame edges. The frame clips statically; animated `clip-path` would conflict with `DESIGN.md`'s transform-and-opacity-only rule.
+- Replacing an artwork must need only the SVG file and its import; the optional `thumb` field remains the fallback for projects without inline art.
 
 ## 5. Data (typed, one place)
 ```ts

@@ -161,7 +161,7 @@ export default function Projects() {
       trigger = timeline.scrollTrigger;
       panels.forEach(panel => {
         const title = panel.querySelectorAll<HTMLElement>('.project-title-word-inner');
-        const thumb = panel.querySelector<HTMLElement>('.project-thumb-image, .project-thumb-placeholder');
+        const thumb = panel.querySelector<HTMLElement>('.project-thumb-media');
         const thumbMedia = panel.querySelector<HTMLElement>('.project-thumb-media');
         const content = panel.querySelectorAll<HTMLElement>('.project-summary, .project-details, .project-meta');
         const reveal = gsap.timeline({ paused: true });
