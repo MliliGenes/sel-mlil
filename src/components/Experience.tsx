@@ -44,11 +44,12 @@ function CheckpointCard({ station, index, count, nextStation, active }: { statio
   </li>;
 }
 
-export default function Experience() {
+export default function Experience({ assetsReady }: { assetsReady: boolean }) {
   const root = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const mediaRef = useRef<ReturnType<typeof gsap.matchMedia> | null>(null);
   const fill = useRef<HTMLSpanElement>(null);
+  const initialHashHandled = useRef(false);
   const progress = useRef(0);
   const lenis = useLenis();
   const [pinned, setPinned] = useState(() => matchMedia(pinQuery).matches);
@@ -86,14 +87,37 @@ export default function Experience() {
     return () => observer.disconnect();
   }, [hallRequested, usePinned]);
 
+  useEffect(() => {
+    if (!assetsReady || usePinned || initialHashHandled.current) return;
+    const index = orderedStations.findIndex(station => `#${station.slug}` === window.location.hash);
+    const isSectionAnchor = window.location.hash === '#checkpoints';
+    if (index < 0 && !isSectionAnchor) return;
+    initialHashHandled.current = true;
+    let firstFrame = 0;
+    let secondFrame = 0;
+    firstFrame = window.requestAnimationFrame(() => {
+      secondFrame = window.requestAnimationFrame(() => {
+        const target = document.getElementById(index >= 0 ? orderedStations[index].slug : 'checkpoints');
+        target?.scrollIntoView({ block: 'start' });
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(firstFrame);
+      window.cancelAnimationFrame(secondFrame);
+    };
+  }, [assetsReady, orderedStations, usePinned]);
+
   useLayoutEffect(() => {
     const section = root.current; const pinStage = stage.current; const progressFill = fill.current;
-    if (!section || !pinStage || !progressFill || !usePinned || !lenis) return;
+    if (!section || !pinStage || !progressFill || !assetsReady || !usePinned || !lenis) return;
     let trigger: ScrollTrigger | undefined;
-    let hashTimer = 0;
     const cards = Array.from(pinStage.querySelectorAll<HTMLElement>('.checkpoint-card'));
     const zonesByCard = cards.map(card => Array.from(card.querySelectorAll<HTMLElement>('.checkpoint-zone')));
     const markers = Array.from(pinStage.querySelectorAll<HTMLAnchorElement>('[data-checkpoint-marker]'));
+    const zoneSides = ['left', 'right', 'left', 'right'] as const;
+    let lastStationIndex = -1;
+    let lastMarkerIndex = -1;
+    let lastStationVisible = false;
     const motionTokens = getComputedStyle(document.documentElement);
     const enterScale = Number.parseFloat(motionTokens.getPropertyValue('--enter-scale')) || 0.88;
     const exitScale = Number.parseFloat(motionTokens.getPropertyValue('--exit-scale')) || 0.94;
@@ -105,6 +129,17 @@ export default function Experience() {
     const exitWindows = [[0.805, 0.85], [0.77, 0.815], [0.735, 0.78], [0.7, 0.745]] as const;
     const anchorProgress = 0.575;
     const clamp = (value: number) => Math.max(0, Math.min(1, value));
+    const zoneOffsets = zoneSides.map(side => side === 'left' ? -enterX : enterX);
+    const hideStation = (index: number) => zonesByCard[index]?.forEach((zone, zoneIndex) => {
+      const side = zoneSides[zoneIndex];
+      gsap.set(zone, {
+        opacity: 0,
+        x: zoneOffsets[zoneIndex],
+        scale: enterScale,
+        pointerEvents: 'none',
+        transformOrigin: side === 'left' ? 'left center' : 'right center',
+      });
+    });
     const stationScroll = () => {
       const value = getComputedStyle(pinStage).getPropertyValue('--station-scroll').trim() || '100vh';
       const amount = Number.parseFloat(value) || 100;
@@ -124,6 +159,7 @@ export default function Experience() {
       if (!anchor) return;
       if (anchor.getAttribute('href') === '#closing') {
         event.preventDefault();
+        window.history.replaceState(null, '', '#closing');
         const closing = document.querySelector<HTMLElement>('.closing');
         if (closing) lenis.scrollTo(closing, { duration: 0.8, easing: easeOut, force: true });
         return;
@@ -145,61 +181,67 @@ export default function Experience() {
       const bounded = Math.max(0, Math.min(totalUnits, position));
       const activeIndex = stationIndexAtProgress(bounded, orderedStations.length);
       const local = bounded - activeIndex;
-      zonesByCard.forEach((zones, index) => {
-        const current = index === activeIndex;
-        zones.forEach((zone, zoneIndex) => {
-          const side = zoneIndex === 0 || zoneIndex === 2 ? 'left' : 'right';
-          const offset = side === 'left' ? -enterX : enterX;
+      if (activeIndex !== activeRef.current) { activeRef.current = activeIndex; setActive(activeIndex); }
+      if (activeIndex !== lastMarkerIndex) {
+        markers[lastMarkerIndex]?.removeAttribute('aria-current');
+        markers[activeIndex]?.setAttribute('aria-current', 'step');
+        lastMarkerIndex = activeIndex;
+      }
+      if (activeIndex !== lastStationIndex) {
+        if (lastStationVisible) hideStation(lastStationIndex);
+        lastStationIndex = activeIndex;
+        lastStationVisible = false;
+      }
+
+      if (local < 0 || local >= 1) {
+        if (lastStationVisible) hideStation(activeIndex);
+        lastStationVisible = false;
+      } else {
+        lastStationVisible = true;
+        zonesByCard[activeIndex]?.forEach((zone, zoneIndex) => {
+          const side = zoneSides[zoneIndex];
+          const offset = zoneOffsets[zoneIndex];
           let zoneOpacity = 0;
           let zoneScale = enterScale;
           let zoneX = offset;
           let clickable = false;
 
-          if (current && local >= 0 && local < 1) {
-            const [from, requestedEnd] = zoneWindows[zoneIndex];
-            // The final zone settles at the hold midpoint so station anchors show the complete Z.
-            const to = zoneIndex === 3 ? Math.min(requestedEnd, anchorProgress) : requestedEnd;
-            if (local >= from && local < to) {
-              const enterProgress = clamp((local - from) / (to - from));
-              const easedEnter = 1 - Math.pow(1 - enterProgress, 2);
-              zoneOpacity = enterOpacity + (1 - enterOpacity) * easedEnter;
-              zoneScale = enterScale + (1 - enterScale) * easedEnter;
-              zoneX = offset * (1 - easedEnter);
-            } else if (local >= to && local < 0.7) {
+          const [from, requestedEnd] = zoneWindows[zoneIndex];
+          // The final zone settles at the hold midpoint so station anchors show the complete Z.
+          const to = zoneIndex === 3 ? Math.min(requestedEnd, anchorProgress) : requestedEnd;
+          if (local >= from && local < to) {
+            const enterProgress = clamp((local - from) / (to - from));
+            const easedEnter = 1 - Math.pow(1 - enterProgress, 2);
+            zoneOpacity = enterOpacity + (1 - enterOpacity) * easedEnter;
+            zoneScale = enterScale + (1 - enterScale) * easedEnter;
+            zoneX = offset * (1 - easedEnter);
+          } else if (local >= to && local < 0.7) {
+            zoneOpacity = 1; zoneScale = 1; zoneX = 0;
+            clickable = true;
+          } else if (local >= 0.7 && local < 0.85) {
+            const [exitStart, exitEnd] = exitWindows[zoneIndex];
+            if (local < exitStart) {
               zoneOpacity = 1; zoneScale = 1; zoneX = 0;
-              clickable = true;
-            } else if (local >= 0.7 && local < 0.85) {
-              const [exitStart, exitEnd] = exitWindows[zoneIndex];
-              if (local < exitStart) {
-                zoneOpacity = 1; zoneScale = 1; zoneX = 0;
-              } else if (local < exitEnd) {
-                const exitProgress = clamp((local - exitStart) / (exitEnd - exitStart));
-                if (exitProgress < 0.5) {
-                  const easedExit = (exitProgress * 2) ** 2;
-                  zoneOpacity = 1 + (exitOpacity - 1) * easedExit;
-                  zoneScale = 1 + (exitScale - 1) * easedExit;
-                  zoneX = offset * easedExit;
-                } else {
-                  const easedFade = ((exitProgress - 0.5) * 2) ** 2;
-                  zoneOpacity = exitOpacity * (1 - easedFade);
-                  zoneScale = exitScale;
-                  zoneX = offset;
-                }
+            } else if (local < exitEnd) {
+              const exitProgress = clamp((local - exitStart) / (exitEnd - exitStart));
+              if (exitProgress < 0.5) {
+                const easedExit = (exitProgress * 2) ** 2;
+                zoneOpacity = 1 + (exitOpacity - 1) * easedExit;
+                zoneScale = 1 + (exitScale - 1) * easedExit;
+                zoneX = offset * easedExit;
+              } else {
+                const easedFade = ((exitProgress - 0.5) * 2) ** 2;
+                zoneOpacity = exitOpacity * (1 - easedFade);
+                zoneScale = exitScale;
+                zoneX = offset;
               }
             }
           }
 
           gsap.set(zone, { opacity: zoneOpacity, x: zoneX, scale: zoneScale, pointerEvents: clickable ? 'auto' : 'none', transformOrigin: side === 'left' ? 'left center' : 'right center' });
         });
-      });
-      if (activeIndex !== activeRef.current) { activeRef.current = activeIndex; setActive(activeIndex); }
+      }
       gsap.set(progressFill, { scaleX: Math.max(0, Math.min(1, bounded / totalUnits)) });
-      markers.forEach((marker, index) => { if (index === activeIndex) marker.setAttribute('aria-current', 'step'); else marker.removeAttribute('aria-current'); });
-      window.clearTimeout(hashTimer);
-      hashTimer = window.setTimeout(() => {
-        const hash = `#${orderedStations[activeIndex].slug}`;
-        if (window.location.hash !== hash) window.history.replaceState(null, '', hash);
-      }, 120);
     };
 
     const media = gsap.matchMedia();
@@ -223,18 +265,23 @@ export default function Experience() {
     }, section);
 
     const loadHash = () => {
+      if (initialHashHandled.current) return;
       const index = orderedStations.findIndex(station => `#${station.slug}` === window.location.hash);
-      if (index >= 0) requestAnimationFrame(() => requestAnimationFrame(() => goTo(index, 0)));
+      const isSectionAnchor = window.location.hash === '#checkpoints';
+      if (index < 0 && !isSectionAnchor) return;
+      initialHashHandled.current = true;
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (index >= 0) goTo(index, 0);
+        else lenis.scrollTo(section, { duration: 0, immediate: true, force: true });
+      }));
     };
     loadHash();
-    void document.fonts.ready.then(() => ScrollTrigger.refresh());
     return () => {
       media.revert();
       if (mediaRef.current === media) mediaRef.current = null;
       section.removeEventListener('click', onClick); section.removeEventListener('focusin', onFocus);
-      window.clearTimeout(hashTimer);
     };
-  }, [lenis, orderedStations, usePinned]);
+  }, [assetsReady, lenis, orderedStations, usePinned]);
 
   const renderCards = (isPinned: boolean) => <ol className={isPinned ? 'checkpoint-cards checkpoint-cards-pinned' : 'checkpoint-cards checkpoint-cards-stacked'}>
     {orderedStations.map((station, index) => <CheckpointCard key={station.id} station={station} index={index} count={orderedStations.length} nextStation={orderedStations[index + 1]} active={isPinned && active === index} />)}

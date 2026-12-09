@@ -21,7 +21,7 @@ The checkpoints section is a pinned first-person grayscale Three.js gallery. `GA
 - The hall is decorative and `aria-hidden`; all checkpoint content remains in the real chronological ordered list.
 
 ## 4. Rendering (`GALLERY.md` §3)
-- Lazy-load the hall as its own chunk when the checkpoints section approaches. Do not create its WebGL context until Dither has committed its paused state. Cap DPR at 1.5 and render only when scroll progress, mouse yaw, theme, size or texture state changes, while the stage is in view.
+- Lazy-load the hall as its own chunk when the checkpoints section approaches. Do not create its WebGL context until Dither has committed its paused state. Cap DPR at 1.5 and render only when scroll progress, mouse yaw, theme, size or texture state changes, while the stage is in view. Keep the stage background visible until the canvas has completed its first render, then fade the canvas in.
 - Dither must stop its RAF while the hall renders. The two canvas contexts can coexist, but only one may render at a time. Dispose Three.js textures, materials, geometries and renderer when the hall leaves view.
 - On WebGL unavailability, setup failure or `webglcontextlost`, remove the hall and switch to the plain stacked list. Keep the vignette above the hall and below the DOM; the grain overlay stays on top.
 - Frame texture creation, lighting, wall finish and grayscale contrast are specified in `GALLERY.md` §3. Do not reintroduce the raycaster, ray-step/shading code or UV helpers.
@@ -44,7 +44,7 @@ The former dwell/travel mapping and 70vh station distance are superseded. Use th
 - The bottom progress strip is the only rule and the Z's bottom edge. It has one year marker per station, each a real `<a href="#cp-slug">`, with the active one highlighted and a thin line filling with progress, like the projects strip.
 - `NEXT` uses the existing station anchor behavior; `CONTINUE` and the keyboard-visible `Skip checkpoints` link use Lenis to leave for Closing.
 - Optional, low priority: a tiny Cub3D-style top-down minimap in a corner (hairlines, one dot for the camera and a view cone). Skip it if it adds clutter.
-- Anchors: `#cp-<slug>` scroll (through `lenis.scrollTo`) to the middle of that station's gallery hold, update the hash with `replaceState`, and work as a deep link on load. Focus entering an off-screen station scrolls to its hold first (same approach as projects). A visible "Skip checkpoints" link jumps past the pinned section (visible on keyboard focus).
+- Anchors: explicit `#cp-<slug>` activation scrolls (through `lenis.scrollTo`) to the middle of that station's gallery hold and updates the hash with `replaceState`; direct checkpoint hashes work as deep links after assets and pin geometry are ready. Ordinary scrolling and off-stage refreshes never rewrite the URL. Focus entering an off-screen station scrolls to its hold first (same approach as projects). A visible "Skip checkpoints" link jumps past the pinned section (visible on keyboard focus) and sets `#closing`.
 
 ## 8. Acceptance
 - Movement is smooth in both directions; scrolling back walks backward.

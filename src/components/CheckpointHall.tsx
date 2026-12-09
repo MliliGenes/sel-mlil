@@ -349,6 +349,7 @@ export default function CheckpointHall<T extends Checkpoint>({ stageRef, progres
       let themeQuery: MediaQueryList | undefined;
       let updateThemeListener: (() => void) | undefined;
       let cleaned = false;
+      let hasDrawnFrame = false;
       let supportsContextLoss = false;
       const geometries = new Set<THREE.BufferGeometry>();
       const materials = new Set<THREE.Material>();
@@ -556,7 +557,6 @@ export default function CheckpointHall<T extends Checkpoint>({ stageRef, progres
         camera.position.set(pose.x, eyeHeight, pose.z);
         camera.rotation.set(0, Math.PI + angle, 0);
         endGlowUniforms.uOpacity.value = 0.78 * pose.endProgress;
-        webgl.domElement.style.opacity = String(pose.opacity);
         if (postTarget && postScene && postCamera && postMaterial) {
           webgl.setRenderTarget(postTarget);
           webgl.render(scene, camera);
@@ -568,6 +568,17 @@ export default function CheckpointHall<T extends Checkpoint>({ stageRef, progres
           webgl.render(postScene, postCamera);
         } else {
           webgl.render(scene, camera);
+        }
+        webgl.domElement.style.opacity = String(pose.opacity);
+        if (!hasDrawnFrame) {
+          hasDrawnFrame = true;
+          if (pose.opacity <= 0 || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            webgl.domElement.style.transition = 'none';
+          } else {
+            webgl.domElement.addEventListener('transitionend', event => {
+              if (event.propertyName === 'opacity') webgl.domElement.style.transition = 'none';
+            }, { once: true });
+          }
         }
       };
 

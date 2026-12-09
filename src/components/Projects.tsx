@@ -3,41 +3,41 @@ import { projects } from '../data/projects';
 import ProjectThumb from './ProjectThumb';
 import { gsap, ScrollTrigger, motion } from '../lib/motion';
 import { useLenis } from '../lib/lenis-context';
+import { scheduleScrollTriggerRefresh } from '../lib/scroll-trigger-refresh';
 
-export default function Projects() {
+export default function Projects({ assetsReady }: { assetsReady: boolean }) {
   const section = useRef<HTMLElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const progress = useRef<HTMLDivElement>(null);
+  const initialHashHandled = useRef(false);
   const lenis = useLenis();
 
   useLayoutEffect(() => {
     const root = section.current;
     const rail = track.current;
     const fill = progress.current;
-    if (!root || !rail || !fill) return;
+    if (!root || !rail || !fill || !assetsReady) return;
     let trigger: ScrollTrigger | undefined;
-    let hashTimer = 0;
+    let viewportHeight = window.innerHeight;
+    let travelDistance = Math.max(1, rail.scrollWidth - window.innerWidth);
+    let activeIndex = 0;
+    let cardPhaseActive: boolean | undefined;
+    let firstLinksInert: boolean | undefined;
+    let markersInert: boolean | undefined;
     const revealPanel = new Map<number, () => void>();
     const panels = Array.from(root.querySelectorAll<HTMLElement>('[data-project-panel]'));
     const markers = Array.from(root.querySelectorAll<HTMLAnchorElement>('[data-project-marker]'));
     const setActive = (index: number) => {
       const safeIndex = Math.max(0, Math.min(projects.length - 1, index));
-      markers.forEach((marker, i) => {
-        if (i === safeIndex) marker.setAttribute('aria-current', 'step');
-        else marker.removeAttribute('aria-current');
-      });
-      window.clearTimeout(hashTimer);
-      hashTimer = window.setTimeout(() => {
-        if (!trigger?.isActive || window.location.hash.startsWith('#cp-') || window.location.hash === '#closing') return;
-        const hash = `#${projects[safeIndex].slug}`;
-        if (window.location.hash !== hash) window.history.replaceState(null, '', hash);
-      }, 100);
+      if (safeIndex === activeIndex) return;
+      markers[activeIndex]?.removeAttribute('aria-current');
+      markers[safeIndex]?.setAttribute('aria-current', 'step');
+      activeIndex = safeIndex;
     };
+    const totalDistance = () => viewportHeight + travelDistance;
     const panelY = (index: number) => {
       if (!trigger) return;
-      const expandDistance = window.innerHeight;
-      const travel = Math.max(1, rail.scrollWidth - window.innerWidth);
-      const cardPhase = expandDistance / (expandDistance + travel);
+      const cardPhase = viewportHeight / totalDistance();
       const fraction = projects.length > 1 ? index / (projects.length - 1) : 0;
       return trigger.start + cardPhase * (trigger.end - trigger.start) + fraction * (1 - cardPhase) * (trigger.end - trigger.start);
     };
@@ -54,7 +54,9 @@ export default function Projects() {
       const projectIndex = projects.findIndex(project => project.slug === hash);
       if (trigger && (projectIndex >= 0 || hash === 'projects')) {
         event.preventDefault();
-        goTo(projectIndex >= 0 ? projectIndex : 0);
+        const index = projectIndex >= 0 ? projectIndex : 0;
+        window.history.replaceState(null, '', `#${projects[index].slug}`);
+        goTo(index);
       } else if (trigger && hash === 'checkpoints' && lenis) {
         const targetSection = document.getElementById('checkpoints');
         if (!targetSection) return;
@@ -73,7 +75,7 @@ export default function Projects() {
     };
     document.addEventListener('click', onClick);
     root.addEventListener('focusin', onFocus);
-    const refreshAfterImageLoad = () => ScrollTrigger.refresh();
+    const refreshAfterImageLoad = scheduleScrollTriggerRefresh;
     root.querySelectorAll('img').forEach(image => {
       if (image.complete) return;
       image.addEventListener('load', refreshAfterImageLoad, { once: true });
@@ -90,7 +92,6 @@ export default function Projects() {
           onToggle: self => { if (self.isActive) setActive(index); },
           onUpdate: self => gsap.set(fill, { scaleX: Math.max(0, Math.min(1, (index + self.progress) / panels.length)) }),
         }));
-        if (window.location.hash) requestAnimationFrame(() => document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ block: 'start' }));
         return () => stackedTriggers.forEach(item => item.kill());
       }
       if (!lenis) return;
@@ -102,14 +103,13 @@ export default function Projects() {
       const edge = first.querySelector<HTMLElement>('.project-card-edge');
       const firstLinks = first.querySelectorAll<HTMLAnchorElement>('.project-links a, .project-panel-top a');
       gsap.set(first, { transformOrigin: 'center center' });
-      const totalDistance = () => window.innerHeight + Math.max(1, rail.scrollWidth - window.innerWidth);
       const phaseTweens: { card: gsap.core.Tween[]; travel?: gsap.core.Tween; controls?: gsap.core.Tween } = { card: [] };
       const timeline = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: {
         trigger: root,
         start: 'top top',
         end: () => `+=${totalDistance()}`,
         pin: true,
-        scrub: 1,
+        scrub: true,
         invalidateOnRefresh: true,
         anticipatePin: 1,
         onEnter: () => gsap.set(rail, { willChange: 'transform' }),
@@ -117,46 +117,56 @@ export default function Projects() {
         onLeave: () => gsap.set(rail, { clearProps: 'willChange' }),
         onLeaveBack: () => gsap.set(rail, { clearProps: 'willChange' }),
         onUpdate: self => {
-          const cardProgress = Math.min(1, self.progress * totalDistance() / window.innerHeight);
-          const cardPhase = window.innerHeight / totalDistance();
+          const cardProgress = Math.min(1, self.progress * totalDistance() / viewportHeight);
+          const cardPhase = viewportHeight / totalDistance();
           const traveling = self.progress >= cardPhase;
           const index = traveling ? Math.round(((self.progress - cardPhase) / (1 - cardPhase)) * (projects.length - 1)) : 0;
           const expanded = cardProgress >= 0.98;
           if (self.isActive) {
-            firstLinks.forEach(link => { link.inert = !expanded; });
-            markers.forEach(marker => { marker.inert = !traveling; });
+            if (firstLinksInert !== !expanded) {
+              firstLinks.forEach(link => { link.inert = !expanded; });
+              firstLinksInert = !expanded;
+            }
+            if (markersInert !== !traveling) {
+              markers.forEach(marker => { marker.inert = !traveling; });
+              markersInert = !traveling;
+            }
           }
-          root.classList.toggle('is-card-phase', !traveling || !expanded);
+          const nextCardPhase = !traveling || !expanded;
+          if (cardPhaseActive !== nextCardPhase) {
+            root.classList.toggle('is-card-phase', nextCardPhase);
+            cardPhaseActive = nextCardPhase;
+          }
           setActive(index);
           if (traveling) gsap.set(fill, { scaleX: (self.progress - cardPhase) / (1 - cardPhase) });
         },
         onRefresh: self => { trigger = self; },
         onRefreshInit: () => {
-          const viewport = window.innerHeight;
-          const travel = Math.max(1, rail.scrollWidth - window.innerWidth);
-          phaseTweens.card.forEach(tween => tween.duration(viewport));
-          if (phaseTweens.travel) { phaseTweens.travel.duration(travel); phaseTweens.travel.startTime(viewport); }
-          if (phaseTweens.controls) { phaseTweens.controls.duration(viewport * 0.1); phaseTweens.controls.startTime(viewport * 0.9); }
-          if (timeline.labels.expanded !== undefined) timeline.addLabel('expanded', viewport);
+          viewportHeight = window.innerHeight;
+          travelDistance = Math.max(1, rail.scrollWidth - window.innerWidth);
+          phaseTweens.card.forEach(tween => tween.duration(viewportHeight));
+          if (phaseTweens.travel) { phaseTweens.travel.duration(travelDistance); phaseTweens.travel.startTime(viewportHeight); }
+          if (phaseTweens.controls) { phaseTweens.controls.duration(viewportHeight * 0.1); phaseTweens.controls.startTime(viewportHeight * 0.9); }
+          if (timeline.labels.expanded !== undefined) timeline.addLabel('expanded', viewportHeight);
         },
       } });
       const progressStrip = root.querySelector<HTMLElement>('.project-progress');
       const skipLink = root.querySelector<HTMLElement>('.skip-projects');
       timeline.set([progressStrip, skipLink], { opacity: 0 }, 0);
-      timeline.fromTo(first, { scale: cardScale }, { scale: 1, duration: window.innerHeight, ease: 'power2.inOut', immediateRender: false }, 0);
+      timeline.fromTo(first, { scale: cardScale }, { scale: 1, duration: viewportHeight, ease: 'power2.inOut', immediateRender: false }, 0);
       phaseTweens.card.push(timeline.recent() as gsap.core.Tween);
-      timeline.fromTo(backdrop, { opacity: 1 }, { opacity: 0, duration: window.innerHeight, immediateRender: false }, 0);
+      timeline.fromTo(backdrop, { opacity: 1 }, { opacity: 0, duration: viewportHeight, immediateRender: false }, 0);
       phaseTweens.card.push(timeline.recent() as gsap.core.Tween);
-      timeline.fromTo(edge, { opacity: 1 }, { opacity: 0, duration: window.innerHeight, immediateRender: false }, 0);
+      timeline.fromTo(edge, { opacity: 1 }, { opacity: 0, duration: viewportHeight, immediateRender: false }, 0);
       phaseTweens.card.push(timeline.recent() as gsap.core.Tween);
       if (ambient) {
-        timeline.fromTo(ambient, { opacity: cardOpacity }, { opacity: 0.12, duration: window.innerHeight, ease: 'power2.inOut', immediateRender: false }, 0);
+        timeline.fromTo(ambient, { opacity: cardOpacity }, { opacity: 0.12, duration: viewportHeight, ease: 'power2.inOut', immediateRender: false }, 0);
         phaseTweens.card.push(timeline.recent() as gsap.core.Tween);
       }
-      timeline.to([progressStrip, skipLink], { opacity: 1, duration: window.innerHeight * 0.1 }, window.innerHeight * 0.9);
+      timeline.to([progressStrip, skipLink], { opacity: 1, duration: viewportHeight * 0.1 }, viewportHeight * 0.9);
       phaseTweens.controls = timeline.recent() as gsap.core.Tween;
-      timeline.addLabel('expanded', window.innerHeight);
-      timeline.to(rail, { x: () => -(rail.scrollWidth - window.innerWidth), duration: Math.max(1, rail.scrollWidth - window.innerWidth) }, 'expanded');
+      timeline.addLabel('expanded', viewportHeight);
+      timeline.to(rail, { x: () => -travelDistance, duration: travelDistance }, 'expanded');
       phaseTweens.travel = timeline.recent() as gsap.core.Tween;
       trigger = timeline.scrollTrigger;
       panels.forEach(panel => {
@@ -189,23 +199,26 @@ export default function Projects() {
     }, root);
 
     const loadHash = () => {
-      const index = projects.findIndex(project => `#${project.slug}` === window.location.hash);
-      if (index < 0) return;
+      if (initialHashHandled.current) return;
+      const hash = window.location.hash.slice(1);
+      const projectIndex = projects.findIndex(project => project.slug === hash);
+      if (projectIndex < 0 && hash !== 'projects') return;
       if (matchMedia('(min-width: 768px) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches && !lenis) return;
-      requestAnimationFrame(() => requestAnimationFrame(() => { if (trigger) goTo(index, 0); else document.getElementById(projects[index].slug)?.scrollIntoView({ block: 'start' }); }));
+      initialHashHandled.current = true;
+      const index = projectIndex >= 0 ? projectIndex : 0;
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (trigger) goTo(index, 0);
+        else document.getElementById(projectIndex >= 0 ? projects[index].slug : 'projects')?.scrollIntoView({ block: 'start' });
+      }));
     };
-    void document.fonts.ready.then(() => ScrollTrigger.refresh());
-    window.addEventListener('load', loadHash, { once: true });
     loadHash();
     return () => {
-      window.removeEventListener('load', loadHash);
       document.removeEventListener('click', onClick);
       root.removeEventListener('focusin', onFocus);
       root.querySelectorAll('img').forEach(image => image.removeEventListener('load', refreshAfterImageLoad));
-      window.clearTimeout(hashTimer);
       media.revert();
     };
-  }, [lenis]);
+  }, [assetsReady, lenis]);
 
   return (
     <section ref={section} id="projects" className="projects-section" aria-label="Projects">

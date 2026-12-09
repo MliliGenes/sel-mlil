@@ -17,6 +17,8 @@ Type-led, scroll-driven, monochrome. Keep the v1 voice ("works exactly as descri
 | `--fg` | `#f2f2f0` | `#0a0a0a` | headings, active text |
 | `--mu` | `#8a8a86` | `#6b6b67` | body secondary, labels |
 | `--ln` | `#222222` | `#d6d6d2` | hairlines |
+| `--loader-bg` | `#0a0a0a` | `#0a0a0a` | fixed preloader |
+| `--loader-fg` | `#f2f2f0` | `#f2f2f0` | fixed preloader text |
 
 No accent color. Hover and cursor states use `mix-blend-mode: difference` with white.
 
@@ -68,6 +70,7 @@ Rules:
 - Never block text selection or focus outlines; keep keyboard focus visible.
 
 ## Components
+- **Preloader:** full-screen dark monochrome overlay using the same name source as the hero; hold the page until local fonts and the mounted project thumbnails are decoded, then build pin geometry and position any incoming anchor before fading away (skip the fade for reduced motion).
 - **Hero:** two-line name, mono role line, scroll hint.
 - **Statement:** large paragraph with word-scrub.
 - **Marquee:** outlined display text (stroke only), infinite.
@@ -83,6 +86,7 @@ Rules:
 ## Accessibility and performance
 - Text contrast AA minimum (`--mu` on `--bg` is for secondary text only).
 - Split-text wrappers keep the original text readable to screen readers (`aria-label` on the parent).
+- The preloader reports thumbnail progress, keeps the page inert until its fade completes, and fails open on image errors; it waits for the mounted project thumbnails to decode before enabling scroll setup.
 - No layout-affecting animation; no scroll hijacking.
 - Load GSAP, ScrollTrigger and Lenis only for scroll motion; pin exact versions.
 

@@ -1,8 +1,10 @@
 import { useLayoutEffect, type RefObject } from 'react';
-import { gsap, ScrollTrigger, SplitText, motion } from '../lib/motion';
+import { gsap, SplitText, motion } from '../lib/motion';
+import { scheduleScrollTriggerRefresh } from '../lib/scroll-trigger-refresh';
 
-export function usePortfolioMotion(root: RefObject<HTMLDivElement | null>) {
+export function usePortfolioMotion(root: RefObject<HTMLDivElement | null>, enabled: boolean) {
   useLayoutEffect(() => {
+    if (!enabled) return;
     const element = root.current;
     if (!element) return;
     let active = true;
@@ -138,7 +140,7 @@ export function usePortfolioMotion(root: RefObject<HTMLDivElement | null>) {
           if (splits === localSplits) splits = [];
         };
       }, element);
-      ScrollTrigger.refresh();
+      scheduleScrollTriggerRefresh();
     });
 
     return () => {
@@ -147,5 +149,5 @@ export function usePortfolioMotion(root: RefObject<HTMLDivElement | null>) {
       context.revert();
       splits.forEach(split => split.revert());
     };
-  }, [root]);
+  }, [enabled, root]);
 }

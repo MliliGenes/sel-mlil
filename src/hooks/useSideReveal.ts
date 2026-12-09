@@ -19,8 +19,9 @@ function scaleValue(name: string, fallback: number) {
   return Number.parseFloat(token(name, String(fallback))) || fallback;
 }
 
-export function useSideReveal(root: RefObject<HTMLDivElement | null>) {
+export function useSideReveal(root: RefObject<HTMLDivElement | null>, enabled: boolean) {
   useLayoutEffect(() => {
+    if (!enabled) return;
     const element = root.current;
     if (!element) return;
     const media = gsap.matchMedia();
@@ -139,5 +140,5 @@ export function useSideReveal(root: RefObject<HTMLDivElement | null>) {
       };
     }, element);
     return () => media.revert();
-  }, [root]);
+  }, [enabled, root]);
 }

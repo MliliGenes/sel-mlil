@@ -44,7 +44,6 @@ export default function Atmosphere() {
   useLayoutEffect(() => {
     const element = layer.current;
     if (!element) return;
-    let active = true;
     let wasPaused = false;
     const readPaused = () => {
       const opacity = Number.parseFloat(element.style.opacity);
@@ -93,8 +92,7 @@ export default function Atmosphere() {
         return () => trigger.kill();
       });
     });
-    void document.fonts.ready.then(() => { if (active) ScrollTrigger.refresh(); });
-    return () => { active = false; observer.disconnect(); context.revert(); };
+    return () => { observer.disconnect(); context.revert(); };
   }, []);
 
   return <div ref={layer} className="ambient-layer" data-render-paused={paused ? 'true' : 'false'} aria-hidden="true">

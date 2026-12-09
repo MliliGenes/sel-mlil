@@ -1,10 +1,10 @@
 # PROJECTS.md: horizontal projects section
 
-Replaces the project rows. One pinned section where vertical scroll drives a horizontal track of full-screen project panels. It is the only pinned section on the site (see `DESIGN.md`). Same visual language as today: display titles, mono metadata, hairlines, grayscale.
+Replaces the project rows. One of two pinned sections where vertical scroll drives a horizontal track of full-screen project panels. See `DESIGN.md` for the shared pin budget. Same visual language as today: display titles, mono metadata, hairlines, grayscale.
 
 ## 1. Behavior
 - The section pins; after panel 01 expands from a centered card to full size, scrolling moves a horizontal track of N panels, each `100vw x 100svh`. Pin length is one viewport of expansion plus total track travel, so scroll distance feels proportional to content. See `SCROLL.md` for the master timeline.
-- ScrollTrigger with `pin`, `scrub: 1`, `invalidateOnRefresh: true`, and function-based values so resizes recompute.
+- ScrollTrigger with `pin`, direct `scrub: true`, `invalidateOnRefresh: true`, and cached viewport/rail measurements recomputed on refresh.
 - Horizontal travel follows scroll position directly without automatic snapping. Numbered markers and anchors provide precise jumps. Lenis drives smooth scrolling on fine pointers without reduced motion; see `SCROLL.md`.
 - When the last panel is reached the section unpins and the page continues vertically.
 - On entry panel 01 starts as a centered, uniform-scale card and expands to full size before horizontal travel begins. See `SCROLL.md` for the master timeline and card state.
@@ -17,7 +17,7 @@ Replaces the project rows. One pinned section where vertical scroll drives a hor
 ## 2. Anchors
 - Every panel has an id from its slug (`#webserv`). The nav "Projects" link and the panel index markers are real `<a href="#slug">` elements.
 - Clicking an anchor scrolls to that panel's position inside the pinned range using Lenis `scrollTo` and a computed pixel offset from the ScrollTrigger positions. Panel 01 targets the `expanded` label; never use `scrollIntoView` on the horizontal track. See `SCROLL.md`.
-- The URL hash updates to the active panel's slug with `history.replaceState` (debounced, no history spam). Loading with a hash scrolls straight to that panel.
+- Explicit project navigation writes its destination hash with `history.replaceState`; ordinary scrolling only changes the active marker, not the URL. Loading with a project hash scrolls to that panel once after assets and pin geometry are ready.
 - Keyboard: when focus lands on an element inside an off-screen panel, scroll to that panel first (`focusin` handler). Tab order follows DOM order.
 - Provide a visible "Skip projects" link that jumps past the pinned section.
 
@@ -38,12 +38,12 @@ Rules:
 - No hover-only content. Everything visible must be reachable by touch and keyboard.
 - No decorative cards around the project copy; the thumbnail itself sits in a square, hairline-framed card. No shadows or radius.
 
-## 4. Thumbnails (placeholder now, real later)
+## 4. Thumbnails
 Component `ProjectThumb`: renders the real image if `thumb` is set, otherwise a placeholder.
 - Desktop frame: `50vw × 100svh`, flush to the viewport edges, with `clamp(1rem, 1.5vw, 2rem)` of inset space. Center an exact `1:1` square within it, capped to the frame's inner width and height, so square images are never cropped. Give the square a `1px solid var(--ln)` frame; keep the area's left divider and opaque background.
 - Stacked frame: full width above the text, padded around the exact `1:1` square with the same restrained hairline frame.
 - Placeholder: centered mono label `THUMBNAIL / 0N`, plus a subtle pattern (diagonal hairlines or a static dither-like CSS pattern). No color, no gradients, no images.
-- Real thumbnails: WebP, `1254×1254` (1:1), grayscale via CSS filter so every thumbnail matches the monochrome system. `loading="lazy"`, `decoding="async"`, explicit width/height to avoid layout shift.
+- Real thumbnails: WebP, `1254×1254` (1:1), grayscale via CSS filter so every thumbnail matches the monochrome system. `loading="eager"`, `decoding="async"`, explicit width/height to avoid layout shift. The preloader loads and decodes all project thumbnails before revealing the page.
 - Final project thumbnails are 1254×1254 WebP files in `public/projects_thumbnails/portfolio-thumbnails-v2/`; project data points to these assets directly.
 - Motion: opacity reveal inside its overflow-hidden frame; cursor ring-fill on hover as with other interactive elements. On panel entry, `createArtTimeline` plays one-shot group animations marked with `data-anim` (transform and opacity only, no loops). Reduced motion, touch and stacked layouts show the final static artwork. The frame clips statically; animated `clip-path` would conflict with `DESIGN.md`'s transform-and-opacity-only rule.
 - Replacing an artwork must need only the SVG file and its import; the optional `thumb` field remains the fallback for projects without inline art.
@@ -71,7 +71,7 @@ Real repo URLs must be used for links (no placeholder links to the profile page)
 
 ## 7. Performance
 - Animate `transform` and `opacity` only on the track and panels; `will-change: transform` on the track only while pinned.
-- Call `ScrollTrigger.refresh()` after fonts load and after thumbnails resolve their size (explicit dimensions should make this rare).
+- The preloader decodes the mounted thumbnails and waits for local fonts before enabling the page. Startup combines pending refresh requests into one measurement pass; later image-size changes schedule another coalesced refresh.
 - Ambient layers: the Dither background moves from 0.7 during the card phase to 0.12 at the expanded label, then stays at 0.12 through horizontal travel (`SCROLL.md`); the grain overlay is unchanged.
 
 ## 8. Acceptance

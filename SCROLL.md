@@ -22,7 +22,7 @@ Decisions from the grilling session. This file supersedes conflicting lines in `
 **Behavior:** when the projects section pins, panel 01 is shown as a card, a true miniature of itself (same content, uniform `transform: scale()`, no clip-path, no separate card design), centered and floating alone on the Dither background. As you scroll it scales to full size. When it is full size the horizontal travel begins. Scrolling back up reverses it.
 
 **One master timeline, one pin:**
-- `gsap.timeline` with a single ScrollTrigger (`pin: true`, `scrub: 1`, `invalidateOnRefresh: true`), `end` computed from one expand distance (about 1 viewport height of scroll) plus the horizontal travel.
+- `gsap.timeline` with a single ScrollTrigger (`pin: true`, `scrub: true`, `invalidateOnRefresh: true`), `end` computed from one expand distance (about 1 viewport height of scroll) plus the horizontal travel. Cache viewport and rail measurements on refresh; the rail follows the Lenis position directly without a second scrub lag.
 - Phase A, expand: panel 01 `scale` from `--card-scale` (about 0.52) to 1, `transform-origin: center`, eased (`power2.inOut`).
 - Phase B, travel: the track moves horizontally as today, with the same panel reveals.
 - Label the end of phase A (for example `expanded`). Anchor offsets for `#slug` of panel 01 point to that label, so a link to the first project lands fully expanded, never at card size.
