@@ -7,12 +7,12 @@ The checkpoints stage keeps its pin, gating, fallback, anchors, DOM cards, HUD, 
 - Typographic frames only: a large start year and small station number. No project images or new copy.
 - The chronologically sorted `stations` list is the only source for frame id/side, DOM card, HUD marker, camera stop, anchor and active index. They all follow the same scrubbed progress value.
 - Keep the Z layout unchanged. The date range remains in the top-right DOM zone; the frame shows only its start year.
-- Default pacing remains about 100vh per station (`--station-scroll`), plus the existing end-door run.
+- Default pacing remains about 100vh per station (`--station-scroll`), plus the existing 0.25-station open-end fade run.
 
 ## 2. Hall geometry
 - Build the scene imperatively in the lazy-loaded Three.js component; no React Three Fiber, drei, troika or postprocessing dependency.
 - Hall width is about 4 world units, wall height about 3, and length is derived from N chronological stations. Place station centers 10 units apart, starting around Z=7; first frame is on the left and subsequent sides alternate.
-- Add floor, ceiling, two uninterrupted long walls, low baseboards and narrow ceiling trim. Keep plain surfaces dim and use a subtle procedural hairline finish. Add a brighter end wall/door beyond the final frame.
+- Add floor, ceiling, two uninterrupted long walls, low baseboards and narrow ceiling trim. Keep plain surfaces dim and use a subtle procedural hairline finish. Leave the far end open: do not add an opaque end wall or door. Place a translucent grayscale radial-gradient plane near the far end; derive its color from `--bg` / `--fg` and reveal it with the shared end-run progress. The walls, floor and ceiling continue beyond the camera endpoint into fog while the canvas quickly fades back to the page and grain during that same run. No bloom, extra renderer or WebGL context.
 - Frames are real panels about 2.4 units wide by 1.4 high, centered at eye height (Y≈1.5), mounted on the alternating walls. Their Z centers are station centers, so left and right panels never face one another at a stop. Add thin physical trim geometry around each panel.
 - Each panel faces into the hall: orient the left panel toward +X and right panel toward −X, with the same unmirrored local texture orientation on both walls. A single plane and one continuous UV set per station provide the whole panel; no cell seams or texture flips are involved.
 
@@ -23,7 +23,7 @@ The checkpoints stage keeps its pin, gating, fallback, anchors, DOM cards, HUD, 
 - The wall finish is a small procedural grayscale texture; the floor, ceiling and trims remain plain and quiet. Keep the existing radial vignette over the canvas and below the DOM/HUD.
 
 ## 4. Camera and scroll mapping
-One ScrollTrigger pin, `scrub: 1`, length = N × `--station-scroll` (default 100vh) plus a 0.25-station-scroll run to the end door. The shared pure mapping in `src/lib/gallery-model.ts` converts the existing progress units to world-space camera positions. DOM zones, HUD, progress, anchors and renderer continue to share that same progress; do not derive station state from raw scroll separately.
+One ScrollTrigger pin, `scrub: 1`, length = N × `--station-scroll` (default 100vh) plus a 0.25-station-scroll open-end fade run. The shared pure mapping in `src/lib/gallery-model.ts` converts the existing progress units to world-space camera positions. DOM zones, HUD, progress, anchors and renderer continue to share that same progress; do not derive station state from raw scroll separately.
 
 | Range within a station | Camera |
 |---|---|
@@ -34,6 +34,7 @@ One ScrollTrigger pin, `scrub: 1`, length = N × `--station-scroll` (default 100
 | 85–100% | Walk toward the next stop |
 
 - Position is still during the turns; only the small push moves the camera in the hold. Yaw is zero while walking.
+- The open-end run is 0.25 station units: move forward, reveal the soft end glow and fade the hall canvas to zero together. Scrolling backward reverses both; the page's grain remains above the hall.
 - Use `PerspectiveCamera`, FOV about 50 degrees, and a smooth mouse yaw of at most 4 degrees. No snapping or overshoot; reverse scroll exactly reverses the mapping.
 - Anchors land at 57.5% of the station, the middle of the hold where the complete Z is visible.
 

@@ -26,8 +26,9 @@ export interface CameraPose {
   /** Heading from the hall's +Z direction: negative turns left, positive turns right. */
   yaw: number;
   opacity: number;
+  endProgress: number;
   stationIndex: number;
-  inDoorRun: boolean;
+  inEndRun: boolean;
 }
 
 export const galleryLayout = {
@@ -94,7 +95,7 @@ const easePower2InOut = (value: number) => value < 0.5 ? 2 * value * value : 1 -
 /** Pure scroll-to-camera mapping, in hall world units (one unit per former grid cell). */
 export function cameraPoseAtProgress(progress: number, frames: readonly Pick<GalleryFrame<StationSource>, 'side'>[]): CameraPose {
   const stationCount = frames.length;
-  if (stationCount === 0) return { x: galleryLayout.hallWidth / 2, z: 1, yaw: 0, opacity: 1, stationIndex: 0, inDoorRun: false };
+  if (stationCount === 0) return { x: galleryLayout.hallWidth / 2, z: 1, yaw: 0, opacity: 1, endProgress: 0, stationIndex: 0, inEndRun: false };
 
   const units = clamp(progress, 0, stationCount + galleryLayout.endRunUnits);
   const stationIndex = stationIndexAtProgress(units, stationCount);
@@ -104,17 +105,18 @@ export function cameraPoseAtProgress(progress: number, frames: readonly Pick<Gal
   const centerX = galleryLayout.hallWidth / 2;
   const stopX = side === 'left' ? galleryLayout.stopDistance : galleryLayout.hallWidth - galleryLayout.stopDistance;
   const pushedX = stopX + (side === 'left' ? -galleryLayout.pushInDistance : galleryLayout.pushInDistance);
-  const doorZ = stationCenter(stationCount - 1) + 5;
   let x = centerX;
   let z: number;
   let yaw = 0;
   let opacity = 1;
-  const inDoorRun = units >= stationCount;
+  let endProgress = 0;
+  const inEndRun = units >= stationCount;
 
-  if (inDoorRun) {
-    const doorProgress = clamp((units - stationCount) / galleryLayout.endRunUnits, 0, 1);
-    z = lerp(frameCenter + galleryLayout.walkOutDistance, doorZ - 0.25, doorProgress);
-    opacity = 1 - doorProgress;
+  if (inEndRun) {
+    endProgress = clamp((units - stationCount) / galleryLayout.endRunUnits, 0, 1);
+    const openEndZ = stationCenter(stationCount - 1) + 5 - 0.25;
+    z = lerp(frameCenter + galleryLayout.walkOutDistance, openEndZ, endProgress);
+    opacity = 1 - endProgress;
   } else if (local < 0.3) {
     const walkProgress = local / 0.3;
     const startZ = stationIndex === 0 ? 1 : stationCenter(stationIndex - 1) + galleryLayout.walkOutDistance;
@@ -141,5 +143,5 @@ export function cameraPoseAtProgress(progress: number, frames: readonly Pick<Gal
     x = lerp(pushedX, centerX, walkProgress);
   }
 
-  return { x, z, yaw, opacity, stationIndex, inDoorRun };
+  return { x, z, yaw, opacity, endProgress, stationIndex, inEndRun };
 }

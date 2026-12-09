@@ -37,7 +37,6 @@ type FrameAsset<T extends Checkpoint> = {
 type Props<T extends Checkpoint> = {
   stageRef: MutableRefObject<HTMLDivElement | null>;
   progress: MutableRefObject<number>;
-  opacity: MutableRefObject<number>;
   frames: readonly GalleryFrame<T>[];
   onFailure: () => void;
 };
@@ -202,13 +201,50 @@ function makeReflectionMaterial(texture: THREE.CanvasTexture) {
   });
 }
 
+function makeEndGlowMaterial(uniforms: { uGlowColor: { value: THREE.Color }; uOpacity: { value: number } }) {
+  return new THREE.ShaderMaterial({
+    uniforms,
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uGlowColor;
+      uniform float uOpacity;
+      varying vec2 vUv;
+      void main() {
+        vec2 centered = (vUv - 0.5) * vec2(1.0, 0.78);
+        float radiusSquared = dot(centered, centered);
+        float core = exp(-radiusSquared * 18.0);
+        float halo = exp(-radiusSquared * 5.0) * 0.2;
+        float alpha = clamp(core + halo, 0.0, 1.0) * uOpacity;
+        gl_FragColor = vec4(uGlowColor, alpha);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
+}
+
+function endGlowColor(theme: GalleryColors) {
+  const luminance = (color: THREE.Color) => color.r * 0.2126 + color.g * 0.7152 + color.b * 0.0722;
+  return theme.bg.clone().lerp(theme.fg, luminance(theme.bg) < luminance(theme.fg) ? 0.2 : 0.01);
+}
+
 function ditherIsPaused() {
   const ambient = document.querySelector<HTMLElement>('.ambient-layer');
   if (!ambient || !ambient.querySelector('canvas')) return true;
   return ambient.dataset.renderPaused === 'true';
 }
 
-export default function CheckpointHall<T extends Checkpoint>({ stageRef, progress, opacity, frames, onFailure }: Props<T>) {
+export default function CheckpointHall<T extends Checkpoint>({ stageRef, progress, frames, onFailure }: Props<T>) {
   const mountRef = useRef<HTMLDivElement>(null);
   const failureRef = useRef(false);
 
@@ -246,7 +282,7 @@ export default function CheckpointHall<T extends Checkpoint>({ stageRef, progres
         startFrame = requestAnimationFrame(() => {
           if (!visible || sceneCleanup || failureRef.current || !ditherIsPaused()) return;
           try {
-            sceneCleanup = createHallScene({ mount, progress, opacity, frames, fail, onDirty: () => { dirty = true; } });
+            sceneCleanup = createHallScene({ mount, progress, frames, fail, onDirty: () => { dirty = true; } });
           } catch {
             stopScene();
             fail();
@@ -292,14 +328,12 @@ export default function CheckpointHall<T extends Checkpoint>({ stageRef, progres
     function createHallScene({
       mount: container,
       progress: progressRef,
-      opacity: opacityRef,
       frames: orderedFrames,
       fail: onContextLost,
       onDirty,
     }: {
       mount: HTMLDivElement;
       progress: MutableRefObject<number>;
-      opacity: MutableRefObject<number>;
       frames: readonly GalleryFrame<T>[];
       fail: () => void;
       onDirty: () => void;
@@ -399,9 +433,12 @@ export default function CheckpointHall<T extends Checkpoint>({ stageRef, progres
       const trimColor = theme.bg.clone().lerp(theme.fg, 0.14);
       const trimMaterial = new THREE.MeshStandardMaterial({ color: trimColor, emissive: trimColor.clone(), emissiveIntensity: 0.08, roughness: 0.85 });
       materials.add(trimMaterial);
-      const doorColor = theme.bg.clone().lerp(theme.fg, 0.2);
-      const doorMaterial = new THREE.MeshStandardMaterial({ color: doorColor, emissive: doorColor.clone(), emissiveIntensity: 0.14, roughness: 0.9 });
-      materials.add(doorMaterial);
+      const endGlowUniforms = {
+        uGlowColor: { value: endGlowColor(theme) },
+        uOpacity: { value: 0 },
+      };
+      const endGlowMaterial = makeEndGlowMaterial(endGlowUniforms);
+      materials.add(endGlowMaterial);
 
       const addMesh = (geometry: THREE.BufferGeometry, material: THREE.Material, x: number, y: number, z: number) => {
         geometries.add(geometry);
@@ -426,8 +463,14 @@ export default function CheckpointHall<T extends Checkpoint>({ stageRef, progres
       addWallTrim(0.012, worldWallHeight - 0.08, 0.06);
       addWallTrim(galleryLayout.hallWidth - 0.012, worldWallHeight - 0.08, 0.06);
 
-      const doorZ = stationCenter(orderedFrames.length - 1) + 5;
-      addMesh(new THREE.BoxGeometry(galleryLayout.hallWidth, worldWallHeight, 0.12), doorMaterial, galleryLayout.hallWidth / 2, worldWallHeight / 2, doorZ);
+      const endGlow = addMesh(
+        new THREE.PlaneGeometry(galleryLayout.hallWidth * 0.96, worldWallHeight * 0.92),
+        endGlowMaterial,
+        galleryLayout.hallWidth / 2,
+        worldWallHeight / 2,
+        stationCenter(orderedFrames.length - 1) + 6.75,
+      );
+      endGlow.rotation.y = Math.PI;
 
       for (const frame of orderedFrames) {
         const canvas = document.createElement('canvas');
@@ -512,7 +555,8 @@ export default function CheckpointHall<T extends Checkpoint>({ stageRef, progres
         const angle = pose.yaw + mouseYaw;
         camera.position.set(pose.x, eyeHeight, pose.z);
         camera.rotation.set(0, Math.PI + angle, 0);
-        webgl.domElement.style.opacity = String(Math.max(0, Math.min(1, opacityRef.current)));
+        endGlowUniforms.uOpacity.value = 0.78 * pose.endProgress;
+        webgl.domElement.style.opacity = String(pose.opacity);
         if (postTarget && postScene && postCamera && postMaterial) {
           webgl.setRenderTarget(postTarget);
           webgl.render(scene, camera);
@@ -566,8 +610,7 @@ export default function CheckpointHall<T extends Checkpoint>({ stageRef, progres
         const nextTrim = next.bg.clone().lerp(next.fg, 0.14);
         trimMaterial.color.copy(nextTrim);
         trimMaterial.emissive.copy(nextTrim);
-        doorMaterial.color.copy(next.bg.clone().lerp(next.fg, 0.2));
-        doorMaterial.emissive.copy(next.bg.clone().lerp(next.fg, 0.2));
+        endGlowUniforms.uGlowColor.value.copy(endGlowColor(next));
         frameAssets.forEach(asset => {
           drawFrame(asset.canvas, asset.frame, next);
           asset.texture.needsUpdate = true;
@@ -616,7 +659,7 @@ export default function CheckpointHall<T extends Checkpoint>({ stageRef, progres
       }
       return cleanup;
     }
-  }, [frames, onFailure, opacity, progress, stageRef]);
+  }, [frames, onFailure, progress, stageRef]);
 
   return <div ref={mountRef} className="checkpoint-three-hall" aria-hidden="true" />;
 }

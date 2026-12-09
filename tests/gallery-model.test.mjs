@@ -50,14 +50,17 @@ test('left and right station holds turn 90 degrees toward the matching frame', (
   assert.equal(right.yaw, Math.PI / 2);
 });
 
-test('camera walks, pushes in, turns back, and carries the old end-door fade', () => {
+test('camera walks, pushes in, turns back, and shares open-end glow/fade progress', () => {
   const start = cameraPoseAtProgress(0, frames);
   const walk = cameraPoseAtProgress(0.15, frames);
   const turn = cameraPoseAtProgress(0.375, frames);
   const hold = cameraPoseAtProgress(0.575, frames);
   const turnBack = cameraPoseAtProgress(0.775, frames);
   const walkOut = cameraPoseAtProgress(0.925, frames);
-  const door = cameraPoseAtProgress(frames.length + galleryLayout.endRunUnits, frames);
+  const endStart = cameraPoseAtProgress(frames.length, frames);
+  const endQuarter = cameraPoseAtProgress(frames.length + galleryLayout.endRunUnits * 0.25, frames);
+  const endMiddle = cameraPoseAtProgress(frames.length + galleryLayout.endRunUnits / 2, frames);
+  const openEnd = cameraPoseAtProgress(frames.length + galleryLayout.endRunUnits, frames);
 
   assert.deepEqual([start.x, start.z, start.yaw], [2, 1, 0]);
   assert.ok(walk.z > start.z && walk.x > start.x);
@@ -69,7 +72,13 @@ test('camera walks, pushes in, turns back, and carries the old end-door fade', (
   assert.ok(turnBack.yaw > -Math.PI / 2 && turnBack.yaw < 0);
   assert.equal(walkOut.yaw, 0);
   assert.ok(walkOut.z > stationCenter(0));
-  assert.equal(door.inDoorRun, true);
-  assert.equal(door.opacity, 0);
-  assert.ok(door.z > stationCenter(frames.length - 1));
+  assert.equal(endStart.endProgress, 0);
+  assert.equal(endQuarter.endProgress, 0.25);
+  assert.equal(endQuarter.opacity, 0.75);
+  assert.equal(endMiddle.endProgress, 0.5);
+  assert.equal(endMiddle.opacity, 0.5);
+  assert.equal(openEnd.inEndRun, true);
+  assert.equal(openEnd.endProgress, 1);
+  assert.equal(openEnd.opacity, 0);
+  assert.ok(openEnd.z > stationCenter(frames.length - 1));
 });

@@ -50,7 +50,6 @@ export default function Experience() {
   const mediaRef = useRef<ReturnType<typeof gsap.matchMedia> | null>(null);
   const fill = useRef<HTMLSpanElement>(null);
   const progress = useRef(0);
-  const opacity = useRef(1);
   const lenis = useLenis();
   const [pinned, setPinned] = useState(() => matchMedia(pinQuery).matches);
   const [hallRequested, setHallRequested] = useState(false);
@@ -196,7 +195,6 @@ export default function Experience() {
       if (activeIndex !== activeRef.current) { activeRef.current = activeIndex; setActive(activeIndex); }
       gsap.set(progressFill, { scaleX: Math.max(0, Math.min(1, bounded / totalUnits)) });
       markers.forEach((marker, index) => { if (index === activeIndex) marker.setAttribute('aria-current', 'step'); else marker.removeAttribute('aria-current'); });
-      opacity.current = bounded > orderedStations.length ? 1 - clamp((bounded - orderedStations.length) / endRunUnits) : 1;
       window.clearTimeout(hashTimer);
       hashTimer = window.setTimeout(() => {
         const hash = `#${orderedStations[activeIndex].slug}`;
@@ -250,7 +248,7 @@ export default function Experience() {
       <div ref={stage} className="checkpoint-stage" aria-label="Checkpoint gallery">
         {hallRequested && <HallChunkBoundary onFailure={failHall}>
           <Suspense fallback={null}>
-            <CheckpointHall stageRef={stage} progress={progress} opacity={opacity} frames={frames} onFailure={failHall} />
+            <CheckpointHall stageRef={stage} progress={progress} frames={frames} onFailure={failHall} />
           </Suspense>
         </HallChunkBoundary>}
         <div className="checkpoint-vignette" aria-hidden="true" />

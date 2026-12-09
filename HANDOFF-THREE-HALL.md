@@ -4,6 +4,7 @@
 - Replaced only the checkpoints raycaster with a lazy imperative Three.js hall (`three@0.187.0`). No R3F, postprocessing, drei or troika.
 - Kept the checkpoint copy, chronological ordering, Z-zone DOM, HUD, anchors, gates, pinned scroll mapping and plain-list fallback.
 - `src/components/CheckpointHall.tsx` builds the hall and 2048×1024 CanvasTextures, handles theme/font/resize changes, renders on demand, and disposes textures, materials, geometry and its WebGL context when offscreen.
+- The far end is open (no opaque end-wall mesh); a token-derived radial gradient plane reveals through the 0.25-station run as the canvas fades to the page.
 - Dither exposes its pause state on `.ambient-layer`; the hall waits until that state is committed before creating a context. Its RAF is paused while the hall renders.
 - Scroll redraw detection treats the initial `NaN` previous progress as uninitialized; each meaningful scroll change now marks the Three scene dirty. Regression coverage is in `tests/gallery-model.test.mjs`.
 - Context-loss fallback first reverts the GSAP media/pin in `src/components/Experience.tsx`; this avoids React's `removeChild` error when switching to the stacked list.
@@ -15,6 +16,7 @@ Tested in headless Chrome with SwiftShader; this confirms behavior and render su
 - At 1920×1080 and 2560×1440, checked light/dark presentation and all seven station holds/cards/markers; screenshots are in `artifacts/checkpoints/stations/`. Both wall orientations were legible.
 - During the hall there are two WebGL contexts (Dither plus Three), but Dither is paused before the hall renders; no overlapping draw calls were observed.
 - With the pointer stationary, scrolling station 1 → 2 → 1 updated the active cards and increased hall draw calls in both directions. At each hold, draw counts stayed unchanged during idle checks.
+- At 1440×900 in dark mode, the token-derived end glow was visible midway through the open-end run at canvas opacity ~0.5; reversing before the run restored canvas opacity to 1. No browser console errors.
 - Scrolling to the page end moved the hall offscreen: its canvas disconnected, its retained WebGL context reported lost/disposed, and only the Dither context remained. Dither resumed (`data-render-paused="false"`).
 - Real `WEBGL_lose_context` loss switched from the pinned stage to the seven-item stacked list, resumed Dither and left one WebGL context. No React removal error after the pin-revert fix.
 - Reduced motion (1920px), narrow width (767px) and touch mobile (390px/coarse pointer) each showed all seven cards in the stacked fallback, with no hall canvas or pin.
@@ -26,7 +28,7 @@ Tested in headless Chrome with SwiftShader; this confirms behavior and render su
   - 1920×1080: 23 samples, mean 0.865 ms, median 0.8 ms, p95 1.4 ms.
   - 2560×1440: 24 samples, mean 0.612 ms, median 0.6 ms, p95 1.0 ms.
 - Seven 2048×1024 RGBA frame canvases use about 56 MiB of CPU backing; estimated GPU storage is ~74.7 MiB with mipmaps, plus ~1.33 MiB for the 512×512 wall texture. These are estimates, not observed allocations.
-- Final build output for the lazy hall was 543.13 kB minified / 135.47 kB gzip; Vite warns it exceeds the 500 kB minified chunk threshold. Total production assets are about 334.08 KiB gzip including HTML/CSS.
+- Final build output for the lazy hall is 543.94 kB minified / 135.69 kB gzip; Vite warns it exceeds the 500 kB minified chunk threshold. Total production assets are about 334.25 KiB gzip including HTML/CSS.
 - No pre-swap production artifact was retained, so an exact total-bundle delta against the raycaster cannot be reported. Mid-range hardware and GPU completion timing were not tested.
 
 ## Final checks
