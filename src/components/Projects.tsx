@@ -4,6 +4,7 @@ import ProjectThumb from './ProjectThumb';
 import { gsap, ScrollTrigger, motion } from '../lib/motion';
 import { useLenis } from '../lib/lenis-context';
 import { scheduleScrollTriggerRefresh } from '../lib/scroll-trigger-refresh';
+import { focusAnchorTarget, isPlainPrimaryClick } from '../lib/scroll-links';
 
 export default function Projects({ assetsReady }: { assetsReady: boolean }) {
   const section = useRef<HTMLElement>(null);
@@ -19,7 +20,8 @@ export default function Projects({ assetsReady }: { assetsReady: boolean }) {
     if (!root || !rail || !fill || !assetsReady) return;
     let trigger: ScrollTrigger | undefined;
     let viewportHeight = window.innerHeight;
-    let travelDistance = Math.max(1, rail.scrollWidth - window.innerWidth);
+    let panelStep = window.innerWidth;
+    let travelDistance = Math.max(1, (projects.length - 1) * panelStep);
     let activeIndex = 0;
     let cardPhaseActive: boolean | undefined;
     let firstLinksInert: boolean | undefined;
@@ -41,12 +43,13 @@ export default function Projects({ assetsReady }: { assetsReady: boolean }) {
       const fraction = projects.length > 1 ? index / (projects.length - 1) : 0;
       return trigger.start + cardPhase * (trigger.end - trigger.start) + fraction * (1 - cardPhase) * (trigger.end - trigger.start);
     };
-    const goTo = (index: number, duration = 0.8) => {
+    const goTo = (index: number, duration = 0.8, onComplete?: () => void) => {
       const y = panelY(index);
       if (y === undefined) return;
-      lenis?.scrollTo(y, { duration, immediate: duration === 0, easing: value => 1 - Math.pow(2, -10 * value), force: true, onComplete: () => { setActive(index); revealPanel.get(index)?.(); } });
+      lenis?.scrollTo(y, { duration, immediate: duration === 0, easing: value => 1 - Math.pow(2, -10 * value), force: true, onComplete: () => { setActive(index); revealPanel.get(index)?.(); onComplete?.(); } });
     };
     const onClick = (event: MouseEvent) => {
+      if (!isPlainPrimaryClick(event)) return;
       const target = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href^="#"]') : null;
       if (!target) return;
       const hash = target.getAttribute('href')?.slice(1);
@@ -56,13 +59,13 @@ export default function Projects({ assetsReady }: { assetsReady: boolean }) {
         event.preventDefault();
         const index = projectIndex >= 0 ? projectIndex : 0;
         window.history.replaceState(null, '', `#${projects[index].slug}`);
-        goTo(index);
+        goTo(index, 0.8, () => focusAnchorTarget(panels[index]));
       } else if (trigger && hash === 'checkpoints' && lenis) {
         const targetSection = document.getElementById('checkpoints');
         if (!targetSection) return;
         event.preventDefault();
         window.history.replaceState(null, '', '#checkpoints');
-        lenis.scrollTo(targetSection, { duration: 0.8, easing: value => 1 - Math.pow(2, -10 * value), force: true });
+        lenis.scrollTo(targetSection, { duration: 0.8, easing: value => 1 - Math.pow(2, -10 * value), force: true, onComplete: () => focusAnchorTarget(targetSection) });
       }
     };
     const onFocus = (event: FocusEvent) => {
@@ -82,7 +85,7 @@ export default function Projects({ assetsReady }: { assetsReady: boolean }) {
     });
 
     const media = gsap.matchMedia();
-    media.add({ pin: '(min-width: 768px) and (pointer: fine) and (prefers-reduced-motion: no-preference)', stacked: '(max-width: 767px), (pointer: coarse), (prefers-reduced-motion: reduce)' }, context => {
+    media.add({ pin: '(min-width: 768px) and (pointer: fine) and (prefers-reduced-motion: no-preference)', stacked: '(max-width: 767px), (pointer: coarse), (pointer: none), (prefers-reduced-motion: reduce)' }, context => {
       if (!context.conditions?.pin) {
         // Keep normal document navigation and panel order for touch/reduced motion.
         const stackedTriggers = panels.map((panel, index) => ScrollTrigger.create({
@@ -103,19 +106,20 @@ export default function Projects({ assetsReady }: { assetsReady: boolean }) {
       const edge = first.querySelector<HTMLElement>('.project-card-edge');
       const firstLinks = first.querySelectorAll<HTMLAnchorElement>('.project-links a, .project-panel-top a');
       gsap.set(first, { transformOrigin: 'center center' });
-      const phaseTweens: { card: gsap.core.Tween[]; travel?: gsap.core.Tween; controls?: gsap.core.Tween } = { card: [] };
+      const phaseTweens: { card: gsap.core.Tween[]; panels: gsap.core.Tween[]; controls?: gsap.core.Tween } = { card: [], panels: [] };
       const timeline = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: {
         trigger: root,
         start: 'top top',
         end: () => `+=${totalDistance()}`,
         pin: true,
-        scrub: true,
+        scrub: 0.7,
         invalidateOnRefresh: true,
         anticipatePin: 1,
-        onEnter: () => gsap.set(rail, { willChange: 'transform' }),
-        onEnterBack: () => gsap.set(rail, { willChange: 'transform' }),
-        onLeave: () => gsap.set(rail, { clearProps: 'willChange' }),
-        onLeaveBack: () => gsap.set(rail, { clearProps: 'willChange' }),
+        snap: { snapTo: 'labelsDirectional', inertia: false, duration: { min: 0.2, max: 0.7 }, ease: 'power2.out' },
+        onEnter: () => gsap.set(panels, { willChange: 'transform' }),
+        onEnterBack: () => gsap.set(panels, { willChange: 'transform' }),
+        onLeave: () => gsap.set(panels, { clearProps: 'willChange' }),
+        onLeaveBack: () => gsap.set(panels, { clearProps: 'willChange' }),
         onUpdate: self => {
           const cardProgress = Math.min(1, self.progress * totalDistance() / viewportHeight);
           const cardPhase = viewportHeight / totalDistance();
@@ -143,15 +147,29 @@ export default function Projects({ assetsReady }: { assetsReady: boolean }) {
         onRefresh: self => { trigger = self; },
         onRefreshInit: () => {
           viewportHeight = window.innerHeight;
-          travelDistance = Math.max(1, rail.scrollWidth - window.innerWidth);
+          panelStep = window.innerWidth;
+          travelDistance = Math.max(1, (projects.length - 1) * panelStep);
           phaseTweens.card.forEach(tween => tween.duration(viewportHeight));
-          if (phaseTweens.travel) { phaseTweens.travel.duration(travelDistance); phaseTweens.travel.startTime(viewportHeight); }
+          phaseTweens.panels.forEach((tween, index) => {
+            tween.duration(panelStep);
+            tween.startTime(viewportHeight + index * panelStep);
+          });
           if (phaseTweens.controls) { phaseTweens.controls.duration(viewportHeight * 0.1); phaseTweens.controls.startTime(viewportHeight * 0.9); }
-          if (timeline.labels.expanded !== undefined) timeline.addLabel('expanded', viewportHeight);
+          timeline.removeLabel('card');
+          timeline.addLabel('card', 0);
+          timeline.removeLabel('expanded');
+          timeline.addLabel('expanded', viewportHeight);
+          panels.slice(1).forEach((_, index) => {
+            const label = `project-${index + 1}`;
+            timeline.removeLabel(label);
+            timeline.addLabel(label, viewportHeight + (index + 1) * panelStep);
+          });
         },
       } });
       const progressStrip = root.querySelector<HTMLElement>('.project-progress');
       const skipLink = root.querySelector<HTMLElement>('.skip-projects');
+      gsap.set(panels.slice(1), { xPercent: 100 });
+      timeline.addLabel('card', 0);
       timeline.set([progressStrip, skipLink], { opacity: 0 }, 0);
       timeline.fromTo(first, { scale: cardScale }, { scale: 1, duration: viewportHeight, ease: 'power2.inOut', immediateRender: false }, 0);
       phaseTweens.card.push(timeline.recent() as gsap.core.Tween);
@@ -166,8 +184,13 @@ export default function Projects({ assetsReady }: { assetsReady: boolean }) {
       timeline.to([progressStrip, skipLink], { opacity: 1, duration: viewportHeight * 0.1 }, viewportHeight * 0.9);
       phaseTweens.controls = timeline.recent() as gsap.core.Tween;
       timeline.addLabel('expanded', viewportHeight);
-      timeline.to(rail, { x: () => -travelDistance, duration: travelDistance }, 'expanded');
-      phaseTweens.travel = timeline.recent() as gsap.core.Tween;
+      panels.slice(1).forEach((panel, index) => {
+        const panelIndex = index + 1;
+        const arrival = viewportHeight + panelIndex * panelStep;
+        timeline.fromTo(panel, { xPercent: 100 }, { xPercent: 0, duration: panelStep, ease: 'none', immediateRender: false }, arrival - panelStep);
+        phaseTweens.panels.push(timeline.recent() as gsap.core.Tween);
+        timeline.addLabel(`project-${panelIndex}`, arrival);
+      });
       trigger = timeline.scrollTrigger;
       panels.forEach(panel => {
         const title = panel.querySelectorAll<HTMLElement>('.project-title-word-inner');
@@ -184,7 +207,11 @@ export default function Projects({ assetsReady }: { assetsReady: boolean }) {
         if (title.length) reveal.fromTo(title, { yPercent: 110, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.65, stagger: 0.06, ease: motion.revealEase }, 0);
         if (thumb) reveal.fromTo(thumb, { opacity: 0 }, { opacity: 1, duration: 0.8, ease: motion.revealEase }, 0.12);
         if (content.length) reveal.fromTo(content, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, stagger: 0.08, ease: motion.revealEase }, 0.15);
-        ScrollTrigger.create({ trigger: panel, containerAnimation: timeline, start: 'left 75%', once: true, onEnter: playReveal });
+        if (panels.indexOf(panel) === 0) {
+          ScrollTrigger.create({ trigger: root, start: 'top bottom', once: true, onEnter: playReveal });
+        } else {
+          ScrollTrigger.create({ trigger: panel, containerAnimation: timeline, start: 'left 75%', once: true, onEnter: playReveal });
+        }
         const bounds = panel.getBoundingClientRect();
         const revealLine = window.innerWidth * 0.75;
         if (bounds.top < window.innerHeight && bounds.bottom > 0 && bounds.left < revealLine && bounds.right > revealLine) playReveal();
@@ -194,7 +221,7 @@ export default function Projects({ assetsReady }: { assetsReady: boolean }) {
         firstLinks.forEach(link => { link.inert = false; });
         markers.forEach(marker => { marker.inert = false; });
         root.classList.remove('is-card-phase');
-        gsap.set(rail, { clearProps: 'willChange' });
+        gsap.set(panels, { clearProps: 'willChange' });
       };
     }, root);
 
@@ -224,7 +251,7 @@ export default function Projects({ assetsReady }: { assetsReady: boolean }) {
     <section ref={section} id="projects" className="projects-section" aria-label="Projects">
       <div ref={track} className="projects-track">
         {projects.map((project, index) => (
-          <article key={project.slug} id={project.slug} className="project-panel" data-project-panel aria-labelledby={`${project.slug}-title`}>
+          <article key={project.slug} id={project.slug} className="project-panel" data-project-panel style={{ zIndex: index + 1 }} aria-labelledby={`${project.slug}-title`}>
             <div className="project-card-backdrop" aria-hidden="true" />
             <ProjectThumb project={project} index={index} />
             <div className="project-panel-copy">

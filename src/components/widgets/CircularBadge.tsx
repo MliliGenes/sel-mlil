@@ -1,5 +1,6 @@
 import { lazy, Suspense, type MouseEvent, type ReactNode } from 'react';
 import { useLenis } from '../../lib/lenis-context';
+import { scrollToLocalAnchor } from '../../lib/scroll-links';
 
 const CircularText = lazy(() => import('./CircularText'));
 
@@ -18,11 +19,7 @@ export default function CircularBadge({ text, direction = 'clockwise', label, ta
   const href = target === 'about' ? '#about' : '#top';
 
   const scroll = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (!lenis) return;
-    event.preventDefault();
-    window.history.replaceState(null, '', href);
-    if (target === 'about') lenis.scrollTo('#about', { duration: 0.8, easing: value => 1 - Math.pow(2, -10 * value) });
-    else lenis.scrollTo(0, { duration: 0.8, easing: value => 1 - Math.pow(2, -10 * value) });
+    scrollToLocalAnchor(event, lenis, target === 'about' ? 'about' : 'top');
   };
 
   return <a className={`circular-badge label ${className}`} href={href} aria-label={label} onClick={scroll}

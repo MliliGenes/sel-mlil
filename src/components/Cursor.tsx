@@ -8,7 +8,7 @@ export default function Cursor() {
     if (!element) return;
     const context = gsap.context(() => {
       gsap.matchMedia().add({ fine: '(pointer: fine) and (hover: hover) and (forced-colors: none)', reduced: '(prefers-reduced-motion: reduce)' }, ({ conditions }) => {
-        if (!conditions?.fine) return;
+        if (!conditions?.fine || conditions.reduced) return;
         const dot = element.querySelector<HTMLElement>('.cursor-dot')!;
         const ring = element.querySelector<HTMLElement>('.cursor-ring')!;
         const shape = element.querySelector<HTMLElement>('.cursor-ring-shape')!;

@@ -95,7 +95,10 @@
 .label { font-family: var(--font-label-stack); font-size: 0.6875rem; font-weight: 400; letter-spacing: 0.12em; line-height: 1.65; text-transform: uppercase; color: var(--atmosphere-mu); }
 .section-label { margin-bottom: clamp(2.5rem, 6vw, 6rem); }
 .text-link { text-decoration: underline; text-underline-offset: 0.3em; text-decoration-thickness: 1px; }
-a:hover, button:hover { color: var(--fg); }
+a:focus-visible, button:focus-visible { color: var(--fg); }
+@media (hover: hover) and (pointer: fine) {
+  a:hover, button:hover { color: var(--fg); }
+}
 .skip-link { position: fixed; top: 1rem; left: var(--gutter); z-index: var(--z-egg); padding: 0.75rem 1rem; background: var(--fg); color: var(--bg); transform: translateY(-200%); }
 .skip-link:focus { transform: translateY(0); color: var(--bg); }
 .hero { min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; gap: 3rem; padding-block: 1.75rem 2.5rem; overflow: clip; }
@@ -125,7 +128,7 @@ a:hover, button:hover { color: var(--fg); }
 .hero-bottom { display: flex; justify-content: space-between; align-items: end; gap: 2rem; }
 .hero-intro { max-width: 25rem; }
 .circular-badge { display: inline-block; width: 130px; height: 130px; flex: 0 0 130px; color: var(--mu); text-decoration: none; border-radius: 50%; }
-.circular-badge:hover, .circular-badge:focus-visible { color: var(--fg); }
+.circular-badge:focus-visible { color: var(--fg); }
 .circular-badge-art { display: block; width: 100%; height: 100%; }
 .circular-text { position: relative; display: grid; place-items: center; max-width: 100%; max-height: 100%; overflow: visible; color: inherit; font-family: var(--font-label-stack); line-height: 1; letter-spacing: 0.02em; }
 .circular-text-ring { position: absolute; inset: 1.3em; border: 1px solid var(--circular-ring-color); border-radius: 50%; pointer-events: none; }
@@ -148,8 +151,9 @@ html.cx .circular-text, html.custom-cursor-active .circular-text { cursor: none 
 .marquee-controls { display: flex; justify-content: end; margin-top: 1.5rem; }
 .marquee-controls button { padding-block: 0.5rem; }
 .projects-section { position: relative; height: 100svh; overflow: clip; }
-.projects-track { display: flex; width: max-content; height: 100%; }
-.project-panel { position: relative; isolation: isolate; flex: 0 0 100vw; width: 100vw; height: 100svh; }
+.projects-track { position: relative; width: 100vw; height: 100%; }
+.project-panel { position: absolute; z-index: 1; inset: 0; isolation: isolate; width: 100vw; height: 100%; background: transparent; }
+.project-panel:not(:first-child) { background: var(--bg); }
 .project-card-backdrop { position: absolute; z-index: 0; inset: 0; background: var(--bg); opacity: 0; pointer-events: none; }
 .project-card-edge { position: absolute; z-index: 4; inset: 0; border: 1px solid var(--ln); opacity: 0; pointer-events: none; }
 .project-panel-copy { position: relative; z-index: 1; display: flex; flex-direction: column; width: 50vw; height: 100%; padding: clamp(1.25rem, 4vh, 3rem) var(--gutter) clamp(5rem, 10vh, 7rem); }
@@ -199,7 +203,8 @@ html.cx .circular-text, html.custom-cursor-active .circular-text { cursor: none 
 .checkpoint-three-canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 0.2s ease-out; }
 .checkpoint-vignette { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse 78% 75% at 50% 50%, transparent 0 36%, color-mix(in srgb, var(--bg), transparent 30%) 68%, var(--bg) 100%); }
 .checkpoint-terminal-wash { position: absolute; z-index: 5; inset: 0; background: var(--inverse); opacity: 0; pointer-events: none; }
-.skip-checkpoints { position: absolute; z-index: 6; top: var(--gutter); right: var(--gutter); padding: 0.5rem; background: var(--bg); color: var(--fg); opacity: 0; transform: translateY(-150%); }
+.checkpoint-start { position: absolute; z-index: 6; top: 50%; left: 50%; min-inline-size: 44px; min-block-size: 44px; padding: 0.5rem 0.75rem; border: 1px solid var(--ln); background: var(--bg); color: var(--fg); transform: translate(-50%, -50%); }
+.skip-checkpoints { position: absolute; z-index: 6; top: var(--gutter); right: var(--gutter); padding: 0.5rem; background: var(--bg); color: var(--fg); opacity: 0.85; transform: translateY(0); }
 .skip-checkpoints:focus-visible { opacity: 1; transform: translateY(0); }
 .checkpoint-cards { list-style: none; padding: 0; margin: 0; }
 .checkpoint-cards-pinned { position: absolute; z-index: 2; inset: 0; pointer-events: none; }
@@ -245,8 +250,11 @@ html.cx .circular-text, html.custom-cursor-active .circular-text { cursor: none 
 .checkpoints-section.is-stacked .checkpoint-stage, .checkpoints-section.is-stacked .skip-checkpoints { display: none; }
 .closing { position: relative; min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; gap: 3rem; padding-block: 4rem 2rem; background: var(--inverse); color: var(--on-inverse); }
 .closing .label, .closing .credits { color: var(--on-inverse); }
-.closing a:hover, .closing button:hover, .closing .circular-badge:hover { color: var(--on-inverse); }
+.closing a:focus-visible, .closing button:focus-visible, .closing .circular-badge:focus-visible { color: var(--on-inverse); }
 .closing :focus-visible { outline-color: var(--on-inverse); }
+@media (hover: hover) and (pointer: fine) {
+  .closing a:hover, .closing button:hover, .closing .circular-badge:hover { color: var(--on-inverse); }
+}
 .closing-title { font-size: var(--type-row); }
 .closing-title-line { display: block; width: max-content; max-width: 100%; }
 .closing-links { display: flex; flex-wrap: wrap; gap: 1rem 2rem; }
@@ -254,6 +262,26 @@ html.cx .circular-text, html.custom-cursor-active .circular-text { cursor: none 
 .footer-badge { position: absolute; right: var(--gutter); bottom: 2rem; }
 .credits { color: var(--atmosphere-mu); font-size: 0.875rem; max-width: 65ch; padding-right: 9rem; }
 .credits a { text-decoration: underline; text-underline-offset: 0.2em; }
+.skip-link,
+.hero-nav a,
+.marquee-controls button,
+.project-panel-top a,
+.project-links a,
+.project-markers a,
+.skip-projects,
+.checkpoint-start,
+.checkpoint-link,
+.checkpoint-next,
+.checkpoint-markers a,
+.skip-checkpoints,
+.closing-links a {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.project-panel-top a, .checkpoint-link, .checkpoint-next { justify-content: flex-end; }
+.marquee-controls button, .project-markers a, .checkpoint-markers a { justify-content: center; }
 .progress-bar { position: fixed; inset: 0 0 auto; height: 2px; background: var(--fg); transform: scaleX(0); transform-origin: left; z-index: var(--z-progress); pointer-events: none; }
 .cursor { pointer-events: none; }
 .cursor-dot, .cursor-ring { position: fixed; top: 0; left: 0; z-index: var(--z-cursor); pointer-events: none; mix-blend-mode: difference; visibility: hidden; }
@@ -266,6 +294,12 @@ html.cx .circular-text, html.custom-cursor-active .circular-text { cursor: none 
   .cursor.is-active .cursor-dot, .cursor.is-active .cursor-ring { visibility: visible; }
   html.custom-cursor-active, html.custom-cursor-active * { cursor: none !important; }
   html.custom-cursor-active .site-loader, html.custom-cursor-active .site-loader * { cursor: auto !important; }
+  html.custom-cursor-active input,
+  html.custom-cursor-active textarea,
+  html.custom-cursor-active select,
+  html.custom-cursor-active [contenteditable="true"],
+  html.custom-cursor-active [contenteditable=""],
+  html.custom-cursor-active [contenteditable="plaintext-only"] { cursor: auto !important; }
 }
 @media (max-width: 640px) {
   .site-loader { padding-block: 1.25rem 2rem; }
@@ -278,10 +312,10 @@ html.cx .circular-text, html.custom-cursor-active .circular-text { cursor: none 
   .bio-grid { gap: 1.75rem; margin-top: 3rem; }
   .credits { padding-right: 0; padding-bottom: 9rem; }
 }
-@media (max-width: 767px), (pointer: coarse), (prefers-reduced-motion: reduce) {
+@media (max-width: 767px), (pointer: coarse), (pointer: none), (prefers-reduced-motion: reduce) {
   .projects-section { height: auto; min-height: 0; overflow: visible; }
-  .projects-track { width: 100%; height: auto; flex-direction: column; }
-  .project-panel { display: flex; width: 100%; height: auto; min-height: 100svh; flex-direction: column; gap: var(--project-content-gap); padding: clamp(1.5rem, 4vh, 3rem) var(--gutter) 2rem; }
+  .projects-track { display: flex; width: 100%; height: auto; flex-direction: column; }
+  .project-panel { position: relative; inset: auto; display: flex; width: 100%; height: auto; min-height: 100svh; flex-direction: column; gap: var(--project-content-gap); padding: clamp(1.5rem, 4vh, 3rem) var(--gutter) 2rem; transform: none !important; }
   .project-thumb { position: relative; inset: auto; order: 0; width: 100%; height: auto; aspect-ratio: auto; padding: var(--thumb-inset); border: 1px solid var(--ln); }
   .project-panel-copy { order: 1; width: 100%; height: auto; min-height: 0; padding: 0 0 1rem; }
   .project-panel-title { margin-top: 0.65rem; }

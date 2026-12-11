@@ -1,5 +1,5 @@
 import { useLayoutEffect, type RefObject } from 'react';
-import { gsap, SplitText, motion } from '../lib/motion';
+import { gsap, ScrollTrigger, SplitText, motion } from '../lib/motion';
 import { scheduleScrollTriggerRefresh } from '../lib/scroll-trigger-refresh';
 
 export function usePortfolioMotion(root: RefObject<HTMLDivElement | null>, enabled: boolean) {
@@ -39,6 +39,46 @@ export function usePortfolioMotion(root: RefObject<HTMLDivElement | null>, enabl
       pointerMedia.add('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)', () => {
         const hero = element.querySelector<HTMLElement>('.hero');
         const visualLines = gsap.utils.toArray<HTMLElement>('.hero-reveal', element);
+        const scrambleGlyphs = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+        const scrambleTweens = new Map<HTMLAnchorElement, gsap.core.Tween>();
+        const scrambleLinks = Array.from(element.querySelectorAll<HTMLAnchorElement>('[data-scramble]'));
+        let focusFrame = 0;
+        const runScramble = (link: HTMLAnchorElement) => {
+          const visual = link.querySelector<HTMLElement>('[aria-hidden="true"]');
+          const label = link.dataset.scramble ?? visual?.textContent ?? '';
+          if (!visual || !label || scrambleTweens.has(link)) return;
+          const state = { progress: 0 };
+          const tween = gsap.to(state, {
+            progress: 1,
+            duration: 0.6,
+            ease: 'none',
+            onUpdate: () => {
+              const settled = Math.floor(state.progress * label.length);
+              visual.textContent = Array.from(label, (character, index) => {
+                if (character === ' ' || index < settled) return character;
+                return scrambleGlyphs[Math.floor(Math.random() * scrambleGlyphs.length)] ?? character;
+              }).join('');
+            },
+            onComplete: () => {
+              visual.textContent = label;
+              scrambleTweens.delete(link);
+            },
+          });
+          scrambleTweens.set(link, tween);
+        };
+        const onScramble = (event: Event) => {
+          const link = event.currentTarget;
+          if (link instanceof HTMLAnchorElement) runScramble(link);
+        };
+        const onTab = (event: KeyboardEvent) => {
+          if (event.key !== 'Tab') return;
+          cancelAnimationFrame(focusFrame);
+          focusFrame = requestAnimationFrame(() => {
+            const focused = document.activeElement;
+            const link = focused instanceof HTMLAnchorElement ? focused.closest<HTMLAnchorElement>('[data-scramble]') : null;
+            if (link && element.contains(link)) runScramble(link);
+          });
+        };
         const localSplits = visualLines.map(line => SplitText.create(line, {
           type: 'chars',
           charsClass: 'hero-char',
@@ -52,6 +92,12 @@ export function usePortfolioMotion(root: RefObject<HTMLDivElement | null>, enabl
           splits = [];
           return;
         }
+        scrambleLinks.forEach(link => {
+          link.addEventListener('pointerenter', onScramble);
+          link.addEventListener('focus', onScramble);
+          link.addEventListener('focusin', onScramble);
+        });
+        element.addEventListener('keydown', onTab);
 
         const lettersByLine = localSplits.map((split, index) => ({
           line: lines[index],
@@ -59,9 +105,21 @@ export function usePortfolioMotion(root: RefObject<HTMLDivElement | null>, enabl
           points: [] as { x: number; y: number }[],
           moveX: [] as gsap.QuickToFunc[],
           moveY: [] as gsap.QuickToFunc[],
+          driftPercent: index === 0 ? -12 : 12,
+          measuredTop: 0,
+          baseLeft: 0,
+          width: 1,
         }));
         let radius = 160;
         let hasMeasurements = false;
+        let pointerFrame = 0;
+        let pointerX = 0;
+        let pointerY = 0;
+        let pointerType = '';
+        let pointerInside = false;
+        let measuredScrollY = 0;
+        let heroStart = 0;
+        let heroHeight = 1;
 
         const createSetters = (group: typeof lettersByLine[number]) => {
           group.moveX = group.chars.map(char => gsap.quickTo(char, 'x', {
@@ -73,13 +131,52 @@ export function usePortfolioMotion(root: RefObject<HTMLDivElement | null>, enabl
             ease: motion.revealEase,
           }));
         };
+        const reset = () => lettersByLine.forEach(group => {
+          group.moveX.forEach(move => move(0));
+          group.moveY.forEach(move => move(0));
+        });
+        const scrollProgress = () => Math.max(0, Math.min(1, (window.scrollY - heroStart) / heroHeight));
+        const applyPointer = () => {
+          pointerFrame = 0;
+          if (!hasMeasurements) return;
+          if (pointerType !== 'mouse' || !pointerInside) {
+            reset();
+            return;
+          }
+          const progress = scrollProgress();
+          lettersByLine.forEach(group => {
+            const left = group.baseLeft + group.driftPercent / 100 * progress * group.width;
+            const top = group.measuredTop - (window.scrollY - measuredScrollY);
+            group.points.forEach((point, index) => {
+              const dx = pointerX - (left + point.x);
+              const dy = pointerY - (top + point.y);
+              const distance = Math.hypot(dx, dy);
+              const linear = Math.max(0, 1 - distance / radius);
+              const influence = linear * linear * (3 - 2 * linear);
+              const amount = distance === 0 ? 0 : influence / distance;
+              group.moveX[index](dx * amount * 24);
+              group.moveY[index](dy * amount * 12);
+            });
+          });
+        };
+        const schedulePointer = () => {
+          if (!pointerFrame) pointerFrame = requestAnimationFrame(applyPointer);
+        };
         const measure = () => {
           radius = Math.max(160, Math.min(320, window.innerWidth * 0.2));
+          const heroRect = hero.getBoundingClientRect();
+          measuredScrollY = window.scrollY;
+          heroStart = measuredScrollY + heroRect.top;
+          heroHeight = Math.max(1, heroRect.height);
+          const progress = scrollProgress();
           lettersByLine.forEach(group => {
             group.moveX.forEach(move => move.tween.kill());
             group.moveY.forEach(move => move.tween.kill());
             gsap.set(group.chars, { clearProps: 'transform' });
             const lineRect = group.line.getBoundingClientRect();
+            group.measuredTop = lineRect.top;
+            group.width = Math.max(1, lineRect.width);
+            group.baseLeft = lineRect.left - group.driftPercent / 100 * progress * group.width;
             group.points = group.chars.map(char => {
               const rect = char.getBoundingClientRect();
               return {
@@ -90,46 +187,48 @@ export function usePortfolioMotion(root: RefObject<HTMLDivElement | null>, enabl
             createSetters(group);
           });
           hasMeasurements = true;
+          if (pointerInside) schedulePointer();
         };
-        const reset = () => lettersByLine.forEach(group => {
-          group.moveX.forEach(move => move(0));
-          group.moveY.forEach(move => move(0));
-        });
         const move = (event: PointerEvent) => {
-          if (event.pointerType !== 'mouse' || !hasMeasurements) {
-            reset();
-            return;
-          }
-          lettersByLine.forEach(group => {
-            // Parent bounds carry current scroll drift; cached letter centers
-            // keep pointer events from measuring animated characters.
-            const rect = group.line.getBoundingClientRect();
-            group.points.forEach((point, index) => {
-              const dx = event.clientX - (rect.left + point.x);
-              const dy = event.clientY - (rect.top + point.y);
-              const distance = Math.hypot(dx, dy);
-              const linear = Math.max(0, 1 - distance / radius);
-              const influence = linear * linear * (3 - 2 * linear);
-              const amount = distance === 0 ? 0 : influence / distance;
-              group.moveX[index](dx * amount * 24);
-              group.moveY[index](dy * amount * 12);
-            });
-          });
+          pointerX = event.clientX;
+          pointerY = event.clientY;
+          pointerType = event.pointerType;
+          pointerInside = true;
+          schedulePointer();
         };
-        const onBlur = () => reset();
+        const leave = () => { pointerInside = false; schedulePointer(); };
+        const onBlur = leave;
         const resizeObserver = new ResizeObserver(measure);
         resizeObserver.observe(hero);
+        const onRefresh = () => measure();
+        ScrollTrigger.addEventListener('refresh', onRefresh);
+        window.addEventListener('resize', onRefresh);
         measure();
         hero.addEventListener('pointermove', move);
-        hero.addEventListener('pointerleave', reset);
-        hero.addEventListener('pointercancel', reset);
+        hero.addEventListener('pointerleave', leave);
+        hero.addEventListener('pointercancel', leave);
         window.addEventListener('blur', onBlur);
 
         return () => {
+          scrambleLinks.forEach(link => {
+            link.removeEventListener('pointerenter', onScramble);
+            link.removeEventListener('focus', onScramble);
+            link.removeEventListener('focusin', onScramble);
+            const tween = scrambleTweens.get(link);
+            tween?.kill();
+            const visual = link.querySelector<HTMLElement>('[aria-hidden="true"]');
+            if (visual) visual.textContent = link.dataset.scramble ?? visual.textContent;
+          });
+          scrambleTweens.clear();
+          cancelAnimationFrame(focusFrame);
+          element.removeEventListener('keydown', onTab);
+          cancelAnimationFrame(pointerFrame);
+          ScrollTrigger.removeEventListener('refresh', onRefresh);
+          window.removeEventListener('resize', onRefresh);
           resizeObserver.disconnect();
           hero.removeEventListener('pointermove', move);
-          hero.removeEventListener('pointerleave', reset);
-          hero.removeEventListener('pointercancel', reset);
+          hero.removeEventListener('pointerleave', leave);
+          hero.removeEventListener('pointercancel', leave);
           window.removeEventListener('blur', onBlur);
           lettersByLine.forEach(group => {
             group.moveX.forEach(set => set.tween.kill());

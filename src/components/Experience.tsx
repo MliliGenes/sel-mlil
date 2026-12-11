@@ -3,6 +3,7 @@ import { checkpoints, type Checkpoint } from '../data/checkpoints';
 import { gsap, ScrollTrigger } from '../lib/motion';
 import { useLenis } from '../lib/lenis-context';
 import { buildFrames, buildStations, galleryLayout, stationIndexAtProgress, type OrderedStation } from '../lib/gallery-model';
+import { focusAnchorTarget, isPlainPrimaryClick } from '../lib/scroll-links';
 
 const CheckpointHall = lazy(() => import('./CheckpointHall'));
 
@@ -53,6 +54,7 @@ export default function Experience({ assetsReady }: { assetsReady: boolean }) {
   const progress = useRef(0);
   const lenis = useLenis();
   const [pinned, setPinned] = useState(() => matchMedia(pinQuery).matches);
+  const [hallStarted, setHallStarted] = useState(false);
   const [hallRequested, setHallRequested] = useState(false);
   const [hallFailed, setHallFailed] = useState(false);
   const [active, setActive] = useState(0);
@@ -76,7 +78,7 @@ export default function Experience({ assetsReady }: { assetsReady: boolean }) {
 
   useEffect(() => {
     const pinStage = stage.current;
-    if (!usePinned || !pinStage || hallRequested) return;
+    if (!usePinned || !pinStage || !hallStarted || hallRequested) return;
     const observer = new IntersectionObserver(entries => {
       if (entries.some(entry => entry.isIntersecting)) {
         setHallRequested(true);
@@ -85,7 +87,7 @@ export default function Experience({ assetsReady }: { assetsReady: boolean }) {
     }, { rootMargin: '700px 0px' });
     observer.observe(pinStage);
     return () => observer.disconnect();
-  }, [hallRequested, usePinned]);
+  }, [hallRequested, hallStarted, usePinned]);
 
   useEffect(() => {
     if (!assetsReady || usePinned || initialHashHandled.current) return;
@@ -134,6 +136,7 @@ export default function Experience({ assetsReady }: { assetsReady: boolean }) {
     const zoneOffsets = zoneSides.map(side => side === 'left' ? -enterX : enterX);
     const hideStation = (index: number) => zonesByCard[index]?.forEach((zone, zoneIndex) => {
       const side = zoneSides[zoneIndex];
+      zone.inert = true;
       gsap.set(zone, {
         opacity: 0,
         x: zoneOffsets[zoneIndex],
@@ -142,6 +145,9 @@ export default function Experience({ assetsReady }: { assetsReady: boolean }) {
         transformOrigin: side === 'left' ? 'left center' : 'right center',
       });
     });
+    // Hidden station controls must not become keyboard targets before the first
+    // ScrollTrigger update establishes the active station.
+    zonesByCard.forEach((_, index) => hideStation(index));
     const stationScroll = () => {
       const value = getComputedStyle(pinStage).getPropertyValue('--station-scroll').trim() || '100vh';
       const amount = Number.parseFloat(value) || 100;
@@ -152,23 +158,24 @@ export default function Experience({ assetsReady }: { assetsReady: boolean }) {
     };
     const pinScrollLength = () => stationScroll() * (orderedStations.length + endRunUnits);
     const stationOffset = (index: number) => trigger ? trigger.start + (index + anchorProgress) * stationScroll() : undefined;
-    const goTo = (index: number, duration = 0.8) => {
+    const goTo = (index: number, duration = 0.8, onComplete?: () => void) => {
       const y = stationOffset(index);
-      if (y !== undefined) lenis.scrollTo(y, { duration, immediate: duration === 0, easing: easeOut, force: true, onComplete: () => { activeRef.current = index; setActive(index); } });
+      if (y !== undefined) lenis.scrollTo(y, { duration, immediate: duration === 0, easing: easeOut, force: true, onComplete: () => { activeRef.current = index; setActive(index); onComplete?.(); } });
     };
     const onClick = (event: MouseEvent) => {
+      if (!isPlainPrimaryClick(event)) return;
       const anchor = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href^="#cp-"], a[href="#closing"]') : null;
       if (!anchor) return;
       if (anchor.getAttribute('href') === '#closing') {
         event.preventDefault();
         window.history.replaceState(null, '', '#closing');
         const closing = document.querySelector<HTMLElement>('.closing');
-        if (closing) lenis.scrollTo(closing, { duration: 0.8, easing: easeOut, force: true });
+        if (closing) lenis.scrollTo(closing, { duration: 0.8, easing: easeOut, force: true, onComplete: () => focusAnchorTarget(closing) });
         return;
       }
       const index = orderedStations.findIndex(station => `#${station.slug}` === anchor.getAttribute('href'));
       if (index < 0) return;
-      event.preventDefault(); window.history.replaceState(null, '', `#${orderedStations[index].slug}`); goTo(index);
+      event.preventDefault(); window.history.replaceState(null, '', `#${orderedStations[index].slug}`); goTo(index, 0.8, () => focusAnchorTarget(cards[index]));
     };
     const onFocus = (event: FocusEvent) => {
       const target = event.target instanceof Element ? event.target.closest<HTMLElement>('.checkpoint-card') : null;
@@ -245,6 +252,7 @@ export default function Experience({ assetsReady }: { assetsReady: boolean }) {
             }
           }
 
+          zone.inert = !clickable;
           gsap.set(zone, { opacity: zoneOpacity, x: zoneX, scale: zoneScale, pointerEvents: clickable ? 'auto' : 'none', transformOrigin: side === 'left' ? 'left center' : 'right center' });
         });
       }
@@ -268,7 +276,7 @@ export default function Experience({ assetsReady }: { assetsReady: boolean }) {
       } });
       timeline.to(progress, { current: orderedStations.length + endRunUnits, duration: orderedStations.length + endRunUnits, onUpdate: () => syncStations(progress.current) }, 0);
       trigger = timeline.scrollTrigger;
-      return () => { timeline.kill(); trigger = undefined; zonesByCard.flat().forEach(zone => gsap.set(zone, { clearProps: 'opacity,transform,pointerEvents,transformOrigin' })); if (terminalWash) gsap.set(terminalWash, { clearProps: 'opacity' }); if (progressNav) progressNav.inert = false; const dither = document.querySelector<HTMLElement>('.ambient-layer'); if (dither) gsap.set(dither, { clearProps: 'opacity' }); };
+      return () => { timeline.kill(); trigger = undefined; zonesByCard.flat().forEach(zone => { zone.inert = false; gsap.set(zone, { clearProps: 'opacity,transform,pointerEvents,transformOrigin' }); }); if (terminalWash) gsap.set(terminalWash, { clearProps: 'opacity' }); if (progressNav) progressNav.inert = false; const dither = document.querySelector<HTMLElement>('.ambient-layer'); if (dither) gsap.set(dither, { clearProps: 'opacity' }); };
     }, section);
 
     const loadHash = () => {
@@ -300,6 +308,7 @@ export default function Experience({ assetsReady }: { assetsReady: boolean }) {
       {!usePinned && <h2 id="checkpoints-heading" className="label section-label">03 / Checkpoints</h2>}
       {usePinned ? <>
       <div ref={stage} className="checkpoint-stage" aria-label="Checkpoint gallery">
+        {!hallStarted && <button className="label checkpoint-start" type="button" onClick={() => setHallStarted(true)}>ENTER GALLERY ↓</button>}
         {hallRequested && <HallChunkBoundary onFailure={failHall}>
           <Suspense fallback={null}>
             <CheckpointHall stageRef={stage} progress={progress} frames={frames} onFailure={failHall} />

@@ -1,12 +1,19 @@
+import type { MouseEvent } from 'react';
 import { profile } from '../data/profile';
+import { useLenis } from '../lib/lenis-context';
+import { scrollToLocalAnchor } from '../lib/scroll-links';
 import CircularBadge from './widgets/CircularBadge';
 
 export default function Hero() {
   const [firstName, ...familyName] = profile.name.split(' ');
+  const lenis = useLenis();
+  const scrollAbout = (event: MouseEvent<HTMLAnchorElement>) => { scrollToLocalAnchor(event, lenis, 'about'); };
   return (
     <header className="hero section-pad" id="top">
       <nav className="hero-nav label" aria-label="Main navigation">
-        <a href="#about">About</a><a href="#webserv">Projects</a><a href="#checkpoints">Checkpoints</a>
+        <a href="#about" onClick={scrollAbout} aria-label="About" data-scramble="About"><span aria-hidden="true">About</span></a>
+        <a href="#webserv" aria-label="Projects" data-scramble="Projects"><span aria-hidden="true">Projects</span></a>
+        <a href="#checkpoints" aria-label="Checkpoints" data-scramble="Checkpoints"><span aria-hidden="true">Checkpoints</span></a>
       </nav>
       <div className="hero-heading">
         <p className="label hero-role">{profile.roles.join(' / ')}</p>

@@ -475,7 +475,7 @@ const Dither = ({
       return rgb;
     };
 
-    const view = { width: 1, height: 1, ratio: 1, cell: 1, cellCss: 1, cols: 1, rows: 1 };
+    const view = { left: 0, top: 0, width: 1, height: 1, ratio: 1, cell: 1, cellCss: 1, cols: 1, rows: 1 };
     const pointer = { x: 0, y: 0, inside: false, set: false };
     const trailPoints: TrailPoint[] = [];
     const ripples: Ripple[] = [];
@@ -646,8 +646,11 @@ const Dither = ({
 
     const resize = () => {
       const s = settingsRef.current;
-      const width = Math.max(1, container.clientWidth);
-      const height = Math.max(1, container.clientHeight);
+      const rect = container.getBoundingClientRect();
+      const width = Math.max(1, rect.width);
+      const height = Math.max(1, rect.height);
+      view.left = rect.left;
+      view.top = rect.top;
       const ratio = Math.min(s.dpr || window.devicePixelRatio || 1, 1.5);
       if (canvas.width === Math.round(width * ratio) && canvas.height === Math.round(height * ratio)) return;
       view.width = width;
@@ -661,10 +664,9 @@ const Dither = ({
     };
 
     const locate = (event: PointerEvent) => {
-      const rect = container.getBoundingClientRect();
-      pointer.x = event.clientX - rect.left;
-      pointer.y = event.clientY - rect.top;
-      pointer.inside = pointer.x >= 0 && pointer.y >= 0 && pointer.x <= rect.width && pointer.y <= rect.height;
+      pointer.x = event.clientX - view.left;
+      pointer.y = event.clientY - view.top;
+      pointer.inside = pointer.x >= 0 && pointer.y >= 0 && pointer.x <= view.width && pointer.y <= view.height;
       if (pointer.inside && !pointer.set) {
         const [x, y] = toUv(pointer.x, pointer.y);
         state.hx = x;

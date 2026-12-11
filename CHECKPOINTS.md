@@ -3,7 +3,7 @@
 The checkpoints section is a pinned first-person grayscale Three.js gallery. `GALLERY.md` specifies its hall, frames, textures and camera; this file keeps the stage behavior, DOM content, Z layout, navigation and fallback rules. It replaces the two-sided timeline from `MOTION.md` section 5.
 
 ## 1. Rules this section follows
-- **Three.js draws only the hall.** The checkpoint list, HUD, anchors, gating and scroll timing remain DOM/GSAP behavior. Dither is faded to 0 and its RAF is paused before the hall creates a context; at most one WebGL canvas renders at a time. The Dither context may remain allocated but idle.
+- **Three.js draws only the hall.** The checkpoint list, HUD, anchors, gating and scroll timing remain DOM/GSAP behavior. Fine desktop exposes an `ENTER GALLERY` action; the DOM stations, HUD and skip path remain usable without activating WebGL. Dither is faded to 0 and its RAF is paused before the hall creates a context; at most one WebGL canvas renders at a time. The Dither context may remain allocated but idle.
 - **Second pinned section.** Allowed: projects and checkpoints, nothing else (update `DESIGN.md`). Put at least about 40vh of normal flow between the two pins, carrying the section label, so they don't run into each other. This approach space comes before the `#checkpoints` section; the full-bleed, 100svh stage is the first element in that section and pins as its top reaches the viewport top.
 - Grayscale only, colors read from tokens (`--bg`, `--fg`, `--mu`, `--ln`, `--inverse`, `--on-inverse`), correct in dark and light.
 - All checkpoint content stays in the DOM as a real ordered list; the canvas is decorative (`aria-hidden`).
@@ -21,7 +21,7 @@ The checkpoints section is a pinned first-person grayscale Three.js gallery. `GA
 - The hall is decorative and `aria-hidden`; all checkpoint content remains in the real chronological ordered list.
 
 ## 4. Rendering (`GALLERY.md` §3)
-- Lazy-load the hall as its own chunk when the checkpoints section approaches. Do not create its WebGL context until Dither has committed its paused state. Cap DPR at 1.5 and render only when scroll progress, mouse yaw, theme, size or texture state changes, while the stage is in view. Keep the stage background visible until the canvas has completed its first render, then fade the canvas in.
+- Lazy-load the hall as its own chunk after the user activates `ENTER GALLERY` and the checkpoints section approaches. Do not create its WebGL context until Dither has committed its paused state. Cap DPR at 1.5 and render only when scroll progress, mouse yaw, theme, size or texture state changes, while the stage is in view. Keep the stage background visible until the canvas has completed its first render, then fade the canvas in.
 - Dither must stop its RAF while the hall renders. The two canvas contexts can coexist, but only one may render at a time. Dispose Three.js textures, materials, geometries and renderer when the hall leaves view.
 - On WebGL unavailability, setup failure or `webglcontextlost`, remove the hall and switch to the plain stacked list. Keep the vignette above the hall and below the DOM; the grain overlay stays on top.
 - Frame texture creation, lighting, wall finish and grayscale contrast are specified in `GALLERY.md` §3. Do not reintroduce the raycaster, ray-step/shading code or UV helpers.
@@ -42,10 +42,11 @@ The former dwell/travel mapping and 70vh station distance are superseded. Use th
 ## 7. HUD and navigation
 - No separate top-left year readout; the date range is in the top-right date zone.
 - The bottom progress strip is the only rule and the Z's bottom edge. It has one year marker per station, each a real `<a href="#cp-slug">`, with the active one highlighted and a thin line filling with progress, like the projects strip.
-- `NEXT` uses the existing station anchor behavior; `CONTINUE` and the keyboard-visible `Skip checkpoints` link use Lenis to leave for Closing.
+- `NEXT` uses the existing station anchor behavior; `CONTINUE` and the visible, keyboard-operable `Skip checkpoints` link use Lenis to leave for Closing.
+- `Skip checkpoints` stays visibly available in the top-right corner for sighted mouse and touch users, and becomes fully opaque on keyboard focus.
 - In the terminal-light run, fade a full-stage `--inverse` wash to solid white. Keep the pinned section's underlying surface white as it releases, remove any extra departure spacer, and continue directly into a white Closing surface with `--on-inverse` text. Reverse scrolling unwinds the wash with the gallery.
 - Optional, low priority: a tiny Cub3D-style top-down minimap in a corner (hairlines, one dot for the camera and a view cone). Skip it if it adds clutter.
-- Anchors: explicit `#cp-<slug>` activation scrolls (through `lenis.scrollTo`) to the middle of that station's gallery hold and updates the hash with `replaceState`; direct checkpoint hashes work as deep links after assets and pin geometry are ready. Ordinary scrolling and off-stage refreshes never rewrite the URL. Focus entering an off-screen station scrolls to its hold first (same approach as projects). A visible "Skip checkpoints" link jumps past the pinned section (visible on keyboard focus) and sets `#closing`.
+- Anchors: explicit `#cp-<slug>` activation scrolls (through `lenis.scrollTo`) to the middle of that station's gallery hold and updates the hash with `replaceState`; direct checkpoint hashes work as deep links after assets and pin geometry are ready. Ordinary scrolling and off-stage refreshes never rewrite the URL. Focus entering an off-screen station scrolls to its hold first (same approach as projects). A visible "Skip checkpoints" link jumps past the pinned section and sets `#closing`.
 
 ## 8. Acceptance
 - Movement is smooth in both directions; scrolling back walks backward.

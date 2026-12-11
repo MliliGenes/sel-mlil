@@ -12,14 +12,18 @@ export default function ProjectArt({ project, fallback }: { project: Project; fa
     if (!node || !art) return;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let played = false;
+    let timeline: ReturnType<typeof createArtTimeline> | undefined;
     const observer = new IntersectionObserver(entries => {
       if (played || !entries.some(entry => entry.isIntersecting)) return;
       played = true;
-      createArtTimeline(node).play();
+      timeline = createArtTimeline(node).play();
       observer.disconnect();
     }, { threshold: 0.2 });
     observer.observe(node);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      timeline?.kill();
+    };
   }, [art]);
 
   if (!art) return fallback;

@@ -39,7 +39,7 @@ One ScrollTrigger pin, `scrub: 1`, length = N × `--station-scroll` (default 100
 - Anchors land at 57.5% of the station, the middle of the hold where the complete Z is visible.
 
 ## 5. Render policy and fallback
-- Lazy-load the hall chunk only as the section approaches. Create its WebGL renderer only after Dither's paused prop has committed; Dither is faded to zero and its RAF is stopped while the hall renders.
+- Lazy-load the hall chunk after the user activates `ENTER GALLERY` and as the section approaches. Create its WebGL renderer only after Dither's paused prop has committed; Dither is faded to zero and its RAF is stopped while the hall renders.
 - Render on scroll progress, yaw, theme, texture or size changes only, and only while the stage is visible. Cap DPR at 1.5. There may be two allocated contexts (Dither remains idle and the hall renderer is active), but never two rendering canvases at once.
 - Dispose Three.js geometries, materials, textures, render targets and renderer when leaving view. On unavailable WebGL, setup error or `webglcontextlost`, dispose partial resources and fall back to the plain list from `CHECKPOINTS.md`.
 - Optional review effects live behind local variables, both default `false`: (a) ordered-dither/pixelation postprocess, (b) flipped, faded fake floor reflections under the frames. Capture each independently; return both flags to `false` afterward. Neither may add a renderer/context.

@@ -1,13 +1,13 @@
-# PROJECTS.md: horizontal projects section
+# PROJECTS.md: pinned projects section
 
-Replaces the project rows. One of two pinned sections where vertical scroll drives a horizontal track of full-screen project panels. See `DESIGN.md` for the shared pin budget. Same visual language as today: display titles, mono metadata, hairlines, grayscale.
+Replaces the project rows. One of two pinned sections where vertical scroll drives an overlapping stack of full-screen project panels. See `DESIGN.md` for the shared pin budget. Same visual language as today: display titles, mono metadata, hairlines, grayscale.
 
 ## 1. Behavior
-- The section pins; after panel 01 expands from a centered card to full size, scrolling moves a horizontal track of N panels, each `100vw x 100svh`. Pin length is one viewport of expansion plus total track travel, so scroll distance feels proportional to content. See `SCROLL.md` for the master timeline.
-- ScrollTrigger with `pin`, direct `scrub: true`, `invalidateOnRefresh: true`, and cached viewport/rail measurements recomputed on refresh.
-- Horizontal travel follows scroll position directly without automatic snapping. Numbered markers and anchors provide precise jumps. Lenis drives smooth scrolling on fine pointers without reduced motion; see `SCROLL.md`.
+- The section pins; after panel 01 expands from a centered card to full size, each following `100vw x 100svh` panel slides over the previous one from the right. Pin length is one viewport of expansion plus one viewport step per following panel, so scroll distance feels proportional to content. See `SCROLL.md` for the master timeline.
+- ScrollTrigger with `pin`, `scrub: 0.7`, directional label snapping, `invalidateOnRefresh: true`, and cached viewport measurements recomputed on refresh.
+- Overlap transitions follow scroll position directly, then settle on card, expanded or project-arrival labels after input pauses. Numbered markers and anchors provide precise jumps. Lenis drives smooth scrolling on fine pointers without reduced motion; see `SCROLL.md`.
 - When the last panel is reached the section unpins and the page continues vertically.
-- On entry panel 01 starts as a centered, uniform-scale card and expands to full size before horizontal travel begins. See `SCROLL.md` for the master timeline and card state.
+- On entry panel 01 starts as a centered, uniform-scale card and expands to full size before overlap transitions begin. See `SCROLL.md` for the master timeline and card state.
 - Panel-internal animations use `containerAnimation` (the master timeline) so they fire as each panel enters:
   - title words: mask reveal, `yPercent 110 -> 0`
   - thumbnail: opacity reveal inside the statically clipped frame
@@ -70,7 +70,7 @@ Real repo URLs must be used for links (no placeholder links to the profile page)
 - Tablets and touch devices get the stacked layout; no horizontal scroll hijacking on touch.
 
 ## 7. Performance
-- Animate `transform` and `opacity` only on the track and panels; `will-change: transform` on the track only while pinned.
+- Animate `transform` and `opacity` only on the stacked panels; `will-change: transform` on the panels only while pinned.
 - The preloader decodes the mounted thumbnails and waits for local fonts before enabling the page. Startup combines pending refresh requests into one measurement pass; later image-size changes schedule another coalesced refresh.
 - Ambient layers: the Dither background moves from 0.7 during the card phase to 0.12 at the expanded label, then stays at 0.12 through horizontal travel (`SCROLL.md`); the grain overlay is unchanged.
 

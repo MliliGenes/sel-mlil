@@ -10,7 +10,7 @@ Decisions from the grilling session. This file supersedes conflicting lines in `
   - `gsap.ticker.add((t) => lenis.raf(t * 1000))` and `gsap.ticker.lagSmoothing(0)`
 - Do not instantiate Lenis on narrow screens, touch pointers or with `prefers-reduced-motion`; all use native scrolling.
 - Tune by feel: start `lerp` at 0.1 (lower is floatier). Never add `ScrollTrigger.normalizeScroll`.
-- **No automatic snapping:** the pinned horizontal track follows scroll position continuously through Lenis. Use anchors and numbered markers for precise jumps; do not add Lenis or ScrollTrigger snap behavior.
+- **Directional snapping:** the pinned project stack follows scroll position continuously through Lenis, then settles on the card start, expanded state or nearest project-arrival label after wheel/trackpad input pauses. Use directional `ScrollTrigger` snapping; do not add Lenis snap behavior. Stacked touch/reduced-motion layouts remain native and unsnapped.
 - **Anchors:** replace ScrollToPlugin calls with `lenis.scrollTo(offsetPx, { duration: ~1, easing: expo-out style })`. Offsets are still computed from the ScrollTrigger positions. Hash `replaceState`, deep links and the "Skip projects" link keep working through the same function.
 - **Focus into an off-screen panel:** `lenis.scrollTo` with a short duration (about 0.4s).
 - **Overlays (easter-egg overlay, any future modal):** call `lenis.stop()` on open and `lenis.start()` on close, instead of toggling `body` overflow. Inner scrollable regions get `data-lenis-prevent`.
@@ -19,12 +19,12 @@ Decisions from the grilling session. This file supersedes conflicting lines in `
 - Call `ScrollTrigger.refresh()` after fonts load, as before.
 
 ## 2. Project card expand (desktop only)
-**Behavior:** when the projects section pins, panel 01 is shown as a card, a true miniature of itself (same content, uniform `transform: scale()`, no clip-path, no separate card design), centered and floating alone on the Dither background. As you scroll it scales to full size. When it is full size the horizontal travel begins. Scrolling back up reverses it.
+**Behavior:** when the projects section pins, panel 01 is shown as a card, a true miniature of itself (same content, uniform `transform: scale()`, no clip-path, no separate card design), centered and floating alone on the Dither background. As you scroll it scales to full size. When it is full size, each following full-screen panel slides in from the right over the previous panel and remains stacked above it. Scrolling back reverses each overlap.
 
 **One master timeline, one pin:**
-- `gsap.timeline` with a single ScrollTrigger (`pin: true`, `scrub: true`, `invalidateOnRefresh: true`), `end` computed from one expand distance (about 1 viewport height of scroll) plus the horizontal travel. Cache viewport and rail measurements on refresh; the rail follows the Lenis position directly without a second scrub lag.
+- `gsap.timeline` with a single ScrollTrigger (`pin: true`, `scrub: 0.7`, directional label snap with inertia disabled, `invalidateOnRefresh: true`), `end` computed from one expand distance (about 1 viewport height of scroll) plus one viewport step per following panel. Cache viewport measurements on refresh; Lenis remains the only scroll clock and the snap settles to the timeline's card/expanded/project-arrival labels.
 - Phase A, expand: panel 01 `scale` from `--card-scale` (about 0.52) to 1, `transform-origin: center`, eased (`power2.inOut`).
-- Phase B, travel: the track moves horizontally as today, with the same panel reveals.
+- Phase B, overlap: panels 02…N translate from `xPercent: 100` to `0` one viewport step at a time, sliding over the previous panel. The incoming panel is the top layer; reverse scroll moves it back right and reveals the previous panel.
 - Label the end of phase A (for example `expanded`). Anchor offsets for `#slug` of panel 01 point to that label, so a link to the first project lands fully expanded, never at card size.
 
 **Card state details**
@@ -43,6 +43,7 @@ Decisions from the grilling session. This file supersedes conflicting lines in `
 - The card is a pixel-faithful miniature of panel 01 and grows with no content swap, jump or text reflow.
 - No visible jump when the pin starts, between phases A and B, or when it ends.
 - `/#webserv` (first project) and every other anchor land at the right panel, panel 01 fully expanded.
+- Wheel and trackpad input settles at the expanded state or a complete project panel; keyboard scrolling and direct anchors still land on exact labels.
 - Wheel scrolling feels smooth but not laggy; keyboard scrolling and find-in-page still work.
 - Opening the easter-egg overlay stops page scroll; closing it resumes.
 - Touch and reduced-motion users get native scroll and stacked panels, with no Lenis.

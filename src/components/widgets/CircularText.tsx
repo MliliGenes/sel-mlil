@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { motion, useAnimationFrame, useMotionValue, useReducedMotion } from 'motion/react';
 
 type CircularTextProps = {
@@ -83,10 +83,14 @@ export default function CircularText({
     return () => observer.disconnect();
   }, []);
 
-  const onPointerEnter = () => setHovering(true);
+  const onPointerEnter = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'mouse') setHovering(true);
+  };
   const onPointerLeave = () => setHovering(false);
+  const onFocus = () => setHovering(true);
+  const onBlur = () => setHovering(false);
 
-  return <div ref={root} className="circular-text" style={style} onPointerEnter={onPointerEnter} onPointerLeave={onPointerLeave} onFocus={onPointerEnter} onBlur={onPointerLeave}>
+  return <div ref={root} className="circular-text" style={style} onPointerEnter={onPointerEnter} onPointerLeave={onPointerLeave} onFocus={onFocus} onBlur={onBlur}>
     {ring && <span className="circular-text-ring" aria-hidden="true" />}
     {inView && !reduceMotion
       ? <RotatingLetters letters={letters} spinDuration={Math.max(spinDuration, 0.1)} direction={direction} speed={speed} />

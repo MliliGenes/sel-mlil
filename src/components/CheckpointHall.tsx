@@ -268,7 +268,19 @@ export default function CheckpointHall<T extends Checkpoint>({ stageRef, progres
     let sceneCleanup: (() => void) | undefined;
     let startFrame = 0;
     let ditherObserver: MutationObserver | undefined;
+    let pointerFrame = 0;
+    let pointerX = 0;
+    const stageBounds = { left: 0, width: 1 };
     const ambient = document.querySelector<HTMLElement>('.ambient-layer');
+
+    const refreshStageBounds = () => {
+      const rect = stage.getBoundingClientRect();
+      stageBounds.left = rect.left;
+      stageBounds.width = Math.max(1, rect.width);
+    };
+    const stageResizeObserver = new ResizeObserver(refreshStageBounds);
+    stageResizeObserver.observe(stage);
+    refreshStageBounds();
 
     const fail = () => {
       if (failureRef.current) return;
@@ -313,11 +325,17 @@ export default function CheckpointHall<T extends Checkpoint>({ stageRef, progres
       ditherObserver.observe(ambient, { attributes: true, attributeFilter: ['data-render-paused'] });
     }
 
-    const pointer = (event: PointerEvent) => {
-      const rect = stage.getBoundingClientRect();
-      targetMouseYaw = Math.max(-1, Math.min(1, (event.clientX - rect.left - rect.width / 2) / Math.max(1, rect.width / 2))) * Math.PI / 45;
+    const applyPointer = () => {
+      pointerFrame = 0;
+      if (!visible || !sceneCleanup) return;
+      targetMouseYaw = Math.max(-1, Math.min(1, (pointerX - stageBounds.left - stageBounds.width / 2) / Math.max(1, stageBounds.width / 2))) * Math.PI / 45;
       dirty = true;
       gsap.ticker.wake();
+    };
+    const pointer = (event: PointerEvent) => {
+      if (!visible || !sceneCleanup) return;
+      pointerX = event.clientX;
+      if (!pointerFrame) pointerFrame = requestAnimationFrame(applyPointer);
     };
     const leave = () => { targetMouseYaw = 0; dirty = true; };
     window.addEventListener('pointermove', pointer, { passive: true });
@@ -325,6 +343,8 @@ export default function CheckpointHall<T extends Checkpoint>({ stageRef, progres
 
     return () => {
       cancelAnimationFrame(startFrame);
+      cancelAnimationFrame(pointerFrame);
+      stageResizeObserver.disconnect();
       intersection.disconnect();
       ditherObserver?.disconnect();
       window.removeEventListener('pointermove', pointer);
