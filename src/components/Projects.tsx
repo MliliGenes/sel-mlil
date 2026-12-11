@@ -29,6 +29,12 @@ export default function Projects({ assetsReady }: { assetsReady: boolean }) {
     const revealPanel = new Map<number, () => void>();
     const panels = Array.from(root.querySelectorAll<HTMLElement>('[data-project-panel]'));
     const markers = Array.from(root.querySelectorAll<HTMLAnchorElement>('[data-project-marker]'));
+    const playRevealsThrough = (time: number) => {
+      panels.forEach((_, index) => {
+        const revealStart = index === 0 ? 0 : viewportHeight + (index - 1) * panelStep;
+        if (time >= revealStart) revealPanel.get(index)?.();
+      });
+    };
     const setActive = (index: number) => {
       const safeIndex = Math.max(0, Math.min(projects.length - 1, index));
       if (safeIndex === activeIndex) return;
@@ -116,17 +122,18 @@ export default function Projects({ assetsReady }: { assetsReady: boolean }) {
         invalidateOnRefresh: true,
         anticipatePin: 1,
         snap: { snapTo: 'labelsDirectional', inertia: false, duration: { min: 0.2, max: 0.7 }, ease: 'power2.out' },
-        onEnter: () => gsap.set(panels, { willChange: 'transform' }),
-        onEnterBack: () => gsap.set(panels, { willChange: 'transform' }),
+        onEnter: () => { gsap.set(panels, { willChange: 'transform' }); playRevealsThrough(0); },
+        onEnterBack: () => { gsap.set(panels, { willChange: 'transform' }); playRevealsThrough(0); },
         onLeave: () => gsap.set(panels, { clearProps: 'willChange' }),
         onLeaveBack: () => gsap.set(panels, { clearProps: 'willChange' }),
         onUpdate: self => {
           const cardProgress = Math.min(1, self.progress * totalDistance() / viewportHeight);
           const cardPhase = viewportHeight / totalDistance();
           const traveling = self.progress >= cardPhase;
-          const index = traveling ? Math.round(((self.progress - cardPhase) / (1 - cardPhase)) * (projects.length - 1)) : 0;
-          const expanded = cardProgress >= 0.98;
-          if (self.isActive) {
+           const index = traveling ? Math.round(((self.progress - cardPhase) / (1 - cardPhase)) * (projects.length - 1)) : 0;
+           const expanded = cardProgress >= 0.98;
+           if (self.isActive) playRevealsThrough(self.progress * totalDistance());
+           if (self.isActive) {
             if (firstLinksInert !== !expanded) {
               firstLinks.forEach(link => { link.inert = !expanded; });
               firstLinksInert = !expanded;
@@ -207,15 +214,8 @@ export default function Projects({ assetsReady }: { assetsReady: boolean }) {
         if (title.length) reveal.fromTo(title, { yPercent: 110, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.65, stagger: 0.06, ease: motion.revealEase }, 0);
         if (thumb) reveal.fromTo(thumb, { opacity: 0 }, { opacity: 1, duration: 0.8, ease: motion.revealEase }, 0.12);
         if (content.length) reveal.fromTo(content, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, stagger: 0.08, ease: motion.revealEase }, 0.15);
-        if (panels.indexOf(panel) === 0) {
-          ScrollTrigger.create({ trigger: root, start: 'top bottom', once: true, onEnter: playReveal });
-        } else {
-          ScrollTrigger.create({ trigger: panel, containerAnimation: timeline, start: 'left 75%', once: true, onEnter: playReveal });
-        }
-        const bounds = panel.getBoundingClientRect();
-        const revealLine = window.innerWidth * 0.75;
-        if (bounds.top < window.innerHeight && bounds.bottom > 0 && bounds.left < revealLine && bounds.right > revealLine) playReveal();
       });
+      if (trigger?.isActive) playRevealsThrough(trigger.progress * totalDistance());
       return () => {
         trigger = undefined;
         firstLinks.forEach(link => { link.inert = false; });

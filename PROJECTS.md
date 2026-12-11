@@ -8,7 +8,7 @@ Replaces the project rows. One of two pinned sections where vertical scroll driv
 - Overlap transitions follow scroll position directly, then settle on card, expanded or project-arrival labels after input pauses. Numbered markers and anchors provide precise jumps. Lenis drives smooth scrolling on fine pointers without reduced motion; see `SCROLL.md`.
 - When the last panel is reached the section unpins and the page continues vertically.
 - On entry panel 01 starts as a centered, uniform-scale card and expands to full size before overlap transitions begin. See `SCROLL.md` for the master timeline and card state.
-- Panel-internal animations use `containerAnimation` (the master timeline) so they fire as each panel enters:
+- Panel-internal animations are triggered by the master timeline as each overlapping panel begins its slide, so fast scroll and direct anchors reveal content in time:
   - title words: mask reveal, `yPercent 110 -> 0`
   - thumbnail: opacity reveal inside the statically clipped frame
   - details: fade and rise 24px, staggered

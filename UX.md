@@ -73,7 +73,7 @@ Anything not in this table must be added here before it ships.
 - `prefers-reduced-motion: reduce` → no scrub, no pin-expand, no cursor follower, no scramble; content appears in place with a short fade at most.
 - Touch → plain stacked panels, no custom cursor, no hover-only information.
 - WebGL unavailable or context lost → static fallback background; page remains fully usable.
-- Interactive 3D (gallery hall) → explicit start gesture, a visible skip path, and keyboard operation.
+- Interactive 3D (gallery hall) → automatic proximity loading, a visible skip path, keyboard operation, and a plain-list fallback.
 
 ## 8. Performance budget (interaction-relevant)
 

@@ -6,8 +6,8 @@ export default function Footer() {
     <footer id="closing" className="closing section-pad" aria-labelledby="closing-heading">
       <p className="label">{profile.name} / {profile.roles[0]}</p>
       <h2 id="closing-heading" className="display closing-title" aria-label="Let's build something.">
-        <span className="closing-title-line" data-side-reveal="left" data-side-opacity="1">Let&apos;s build</span>
-        <span className="closing-title-line" data-side-reveal="right" data-side-opacity="1">Something.</span>
+        <span className="closing-title-line" data-side-reveal="left" data-side-opacity="0" data-side-hide-until-enter>Let&apos;s build</span>
+        <span className="closing-title-line" data-side-reveal="right" data-side-opacity="0" data-side-hide-until-enter>Something.</span>
       </h2>
       <nav className="closing-links label" aria-label="Social links" data-side-reveal="none" data-side-y="24" data-side-scale="1" data-side-opacity="0" data-side-hide-until-enter data-side-trigger="#closing-heading" data-side-start="top 40%" data-side-end="top 25%">
         {profile.links.map(link => <a className="text-link" href={link.url} key={link.label} target="_blank" rel="noopener noreferrer">{link.label} ↗</a>)}

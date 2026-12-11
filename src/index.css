@@ -203,7 +203,6 @@ html.cx .circular-text, html.custom-cursor-active .circular-text { cursor: none 
 .checkpoint-three-canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 0.2s ease-out; }
 .checkpoint-vignette { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse 78% 75% at 50% 50%, transparent 0 36%, color-mix(in srgb, var(--bg), transparent 30%) 68%, var(--bg) 100%); }
 .checkpoint-terminal-wash { position: absolute; z-index: 5; inset: 0; background: var(--inverse); opacity: 0; pointer-events: none; }
-.checkpoint-start { position: absolute; z-index: 6; top: 50%; left: 50%; min-inline-size: 44px; min-block-size: 44px; padding: 0.5rem 0.75rem; border: 1px solid var(--ln); background: var(--bg); color: var(--fg); transform: translate(-50%, -50%); }
 .skip-checkpoints { position: absolute; z-index: 6; top: var(--gutter); right: var(--gutter); padding: 0.5rem; background: var(--bg); color: var(--fg); opacity: 0.85; transform: translateY(0); }
 .skip-checkpoints:focus-visible { opacity: 1; transform: translateY(0); }
 .checkpoint-cards { list-style: none; padding: 0; margin: 0; }
@@ -269,8 +268,7 @@ html.cx .circular-text, html.custom-cursor-active .circular-text { cursor: none 
 .project-links a,
 .project-markers a,
 .skip-projects,
-.checkpoint-start,
-.checkpoint-link,
+  .checkpoint-link,
 .checkpoint-next,
 .checkpoint-markers a,
 .skip-checkpoints,

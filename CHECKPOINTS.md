@@ -3,7 +3,7 @@
 The checkpoints section is a pinned first-person grayscale Three.js gallery. `GALLERY.md` specifies its hall, frames, textures and camera; this file keeps the stage behavior, DOM content, Z layout, navigation and fallback rules. It replaces the two-sided timeline from `MOTION.md` section 5.
 
 ## 1. Rules this section follows
-- **Three.js draws only the hall.** The checkpoint list, HUD, anchors, gating and scroll timing remain DOM/GSAP behavior. Fine desktop exposes an `ENTER GALLERY` action; the DOM stations, HUD and skip path remain usable without activating WebGL. Dither is faded to 0 and its RAF is paused before the hall creates a context; at most one WebGL canvas renders at a time. The Dither context may remain allocated but idle.
+- **Three.js draws only the hall.** The checkpoint list, HUD, anchors, gating and scroll timing remain DOM/GSAP behavior. The hall lazy-loads automatically as the pinned stage approaches; the DOM stations, HUD and skip path remain usable while it loads or if WebGL fails. Dither is faded to 0 and its RAF is paused before the hall creates a context; at most one WebGL canvas renders at a time. The Dither context may remain allocated but idle.
 - **Second pinned section.** Allowed: projects and checkpoints, nothing else (update `DESIGN.md`). Put at least about 40vh of normal flow between the two pins, carrying the section label, so they don't run into each other. This approach space comes before the `#checkpoints` section; the full-bleed, 100svh stage is the first element in that section and pins as its top reaches the viewport top.
 - Grayscale only, colors read from tokens (`--bg`, `--fg`, `--mu`, `--ln`, `--inverse`, `--on-inverse`), correct in dark and light.
 - All checkpoint content stays in the DOM as a real ordered list; the canvas is decorative (`aria-hidden`).
@@ -21,7 +21,7 @@ The checkpoints section is a pinned first-person grayscale Three.js gallery. `GA
 - The hall is decorative and `aria-hidden`; all checkpoint content remains in the real chronological ordered list.
 
 ## 4. Rendering (`GALLERY.md` §3)
-- Lazy-load the hall as its own chunk after the user activates `ENTER GALLERY` and the checkpoints section approaches. Do not create its WebGL context until Dither has committed its paused state. Cap DPR at 1.5 and render only when scroll progress, mouse yaw, theme, size or texture state changes, while the stage is in view. Keep the stage background visible until the canvas has completed its first render, then fade the canvas in.
+- Lazy-load the hall as its own chunk when the checkpoints section approaches. Do not create its WebGL context until Dither has committed its paused state. Cap DPR at 1.5 and render only when scroll progress, mouse yaw, theme, size or texture state changes, while the stage is in view. Keep the stage background visible until the canvas has completed its first render, then fade the canvas in.
 - Dither must stop its RAF while the hall renders. The two canvas contexts can coexist, but only one may render at a time. Dispose Three.js textures, materials, geometries and renderer when the hall leaves view.
 - On WebGL unavailability, setup failure or `webglcontextlost`, remove the hall and switch to the plain stacked list. Keep the vignette above the hall and below the DOM; the grain overlay stays on top.
 - Frame texture creation, lighting, wall finish and grayscale contrast are specified in `GALLERY.md` §3. Do not reintroduce the raycaster, ray-step/shading code or UV helpers.

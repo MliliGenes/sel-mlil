@@ -254,30 +254,26 @@ Restore `zone.inert = false` in the media cleanup. Keep the HUD markers and the 
 
 **Verify:** With the gallery pinned, tab repeatedly through the page; focus must only land on the active station’s visible controls or the visible HUD/skip controls.
 
-### F9 · The Three.js gallery has no explicit start gesture  `S2` `A11y/Fallback` `M`
+### F9 · Checkpoint gallery loading must stay automatic  `S2` `Performance` `M`
 
 **Where:** `src/components/Experience.tsx:80-87`, `src/components/Experience.tsx:301-307`, `src/components/CheckpointHall.tsx:284-303`
 
-**What the user experiences:** Scrolling near Checkpoints automatically requests the hall and creates a WebGL renderer as soon as the stage intersects. There is no “Enter gallery” choice for users who do not want the 3D view, despite `UX.md:76` requiring an explicit start gesture for interactive 3D.
+**What the user experiences:** The checkpoint hall should load automatically as the pinned stage approaches; an extra “Enter gallery” gate delays the visual handoff and makes the section feel inert.
 
-**Why (root cause):** The IntersectionObserver directly calls `setHallRequested(true)`, and `CheckpointHall` starts its scene when visible and Dither is paused. The DOM cards remain available, but the WebGL mode is not opt-in.
+**Why (root cause):** A start-state gate can block the existing approach observer from requesting the lazy hall chunk, even though the DOM cards and fallback path are already available.
 
-**Fix:** Keep the stacked DOM content visible, but gate only the hall chunk/context behind a real button:
+**Fix:** Let the approach observer request the hall automatically while keeping the DOM content and WebGL failure fallback available:
 
 ```tsx
-{!hallStarted && (
-  <button type="button" className="label checkpoint-start" onClick={() => setHallStarted(true)}>
-    ENTER GALLERY
-  </button>
-)}
-{hallStarted && hallRequested && <CheckpointHall {...hallProps} />}
+if (usePinned && pinStage && !hallRequested) observeApproach(pinStage);
+{hallRequested && <CheckpointHall {...hallProps} />}
 ```
 
-Make the approach observer request the chunk only when `hallStarted` is true, and keep `Skip checkpoints` available without starting WebGL.
+Keep `Skip checkpoints` available while the chunk loads and when WebGL falls back to the stacked list.
 
-**Trade-off / risk:** Adds one intentional click on fine desktop and makes the 3D moment less automatic; it reduces surprise, context cost, and motion exposure while preserving the existing visual identity.
+**Trade-off / risk:** Automatic loading spends the existing lazy chunk as the user approaches, but avoids an unnecessary dead control and preserves the already-required lazy/context gating.
 
-**Verify:** Entering Checkpoints without clicking must keep the DOM station list usable and create no Three.js context; clicking Enter must create the hall only after Dither pauses; Skip must work without entering.
+**Verify:** Approaching Checkpoints requests the lazy hall only inside the pinned desktop branch; Dither pauses before its context is created; Skip and the stacked fallback remain usable.
 
 ### F10 · “Skip checkpoints” is invisible until keyboard focus  `S2` `A11y/Fallback` `XS`
 

@@ -54,7 +54,6 @@ export default function Experience({ assetsReady }: { assetsReady: boolean }) {
   const progress = useRef(0);
   const lenis = useLenis();
   const [pinned, setPinned] = useState(() => matchMedia(pinQuery).matches);
-  const [hallStarted, setHallStarted] = useState(false);
   const [hallRequested, setHallRequested] = useState(false);
   const [hallFailed, setHallFailed] = useState(false);
   const [active, setActive] = useState(0);
@@ -78,7 +77,7 @@ export default function Experience({ assetsReady }: { assetsReady: boolean }) {
 
   useEffect(() => {
     const pinStage = stage.current;
-    if (!usePinned || !pinStage || !hallStarted || hallRequested) return;
+    if (!usePinned || !pinStage || hallRequested) return;
     const observer = new IntersectionObserver(entries => {
       if (entries.some(entry => entry.isIntersecting)) {
         setHallRequested(true);
@@ -87,7 +86,7 @@ export default function Experience({ assetsReady }: { assetsReady: boolean }) {
     }, { rootMargin: '700px 0px' });
     observer.observe(pinStage);
     return () => observer.disconnect();
-  }, [hallRequested, hallStarted, usePinned]);
+  }, [hallRequested, usePinned]);
 
   useEffect(() => {
     if (!assetsReady || usePinned || initialHashHandled.current) return;
@@ -308,7 +307,6 @@ export default function Experience({ assetsReady }: { assetsReady: boolean }) {
       {!usePinned && <h2 id="checkpoints-heading" className="label section-label">03 / Checkpoints</h2>}
       {usePinned ? <>
       <div ref={stage} className="checkpoint-stage" aria-label="Checkpoint gallery">
-        {!hallStarted && <button className="label checkpoint-start" type="button" onClick={() => setHallStarted(true)}>ENTER GALLERY ↓</button>}
         {hallRequested && <HallChunkBoundary onFailure={failHall}>
           <Suspense fallback={null}>
             <CheckpointHall stageRef={stage} progress={progress} frames={frames} onFailure={failHall} />
